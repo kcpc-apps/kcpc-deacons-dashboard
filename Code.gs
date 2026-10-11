@@ -130,6 +130,9 @@ function doGet(e) {
   } else if (page === 'report') {
     writeLog_(email, 'REPORT_VIEW');
     return reportPage_();
+  } else if (page === 'members') {
+    writeLog_(email, 'MEMBERS_VIEW');
+    return wrap_(renderMembers_());
   } else if (page === 'upload' && email === CONTACT_EMAIL.toLowerCase()) {
     return wrap_(renderUpload_());
   } else {
@@ -207,8 +210,71 @@ function renderHome_(email) {
     '<p class="muted" style="margin:0 0 4px">FY2023 ~ FY2026 수입, 지출, 이월금<br>Income, expenses and balance, FY2023 to FY2026</p>' +
     '<a class="btn" target="_top" href="' + esc_(reportUrl) + '">보고서 보기 / View report</a></div>' +
 
+    '<div class="card"><h2>회원 명단 <span>/ Members</span></h2>' +
+    '<p class="muted" style="margin:0 0 4px">안수집사회 회원 이름과 교회 이메일<br>Member names and church email</p>' +
+    '<a class="btn" target="_top" href="' + esc_(base ? base + '?page=members' : '?page=members') + '">명단 보기 / View members</a></div>' +
+
     '<p class="foot">문의 / Contact: ' + esc_(CONTACT_EMAIL) + '<br>' +
     '접속 기록(계정, 시각)이 남습니다. / Access is logged (account and time).</p>');
+}
+
+function renderMembers_() {
+  var base = baseUrl_();
+  var rows = [];
+  try {
+    var ss = getSs_();
+    var sh = ss && ss.getSheetByName('Roster');
+    if (sh && sh.getLastRow() >= 2) {
+      rows = sh.getRange(2, 1, sh.getLastRow() - 1, 3).getValues();
+    }
+  } catch (err) {
+    console.error('roster failed: ' + err);
+  }
+  rows = rows.filter(function (r) { return String(r[0]).trim(); });
+  rows.sort(function (x, y) { return String(x[0]).localeCompare(String(y[0]), 'ko'); });
+  var td = 'padding:9px 6px;border-bottom:1px solid #e3dccb';
+  var body = rows.map(function (r) {
+    var mail = String(r[2] || '').trim();
+    var cell = mail
+      ? '<a href="mailto:' + esc_(mail) + '" target="_top" style="color:#1b2a4a">' + esc_(mail) + '</a>'
+      : '<span class="muted">개인 메일 사용 / Uses personal email</span>';
+    var en = String(r[1] || '').trim();
+    return '<tr><td style="' + td + '"><b>' + esc_(r[0]) + '</b>' +
+      (en ? '<br><span class="en">' + esc_(en) + '</span>' : '') + '</td>' +
+      '<td style="' + td + ';font-size:14px;word-break:break-all">' + cell + '</td></tr>';
+  }).join('');
+  var inner = '<h1>회원 명단<br><span>Members</span></h1>' +
+    '<p class="sub">' + rows.length + ' 명 / members</p>' +
+    '<p class="muted" style="margin:0 0 14px">교회 내부용입니다. 외부 공유를 금지합니다.<br>For church internal use only. Do not share outside.</p>' +
+    (rows.length
+      ? '<div class="card" style="padding:8px 12px"><table style="width:100%;border-collapse:collapse">' + body + '</table></div>'
+      : '<p>명단이 아직 준비되지 않았습니다.<br>The member list is not available yet.</p>') +
+    '<a class="btn" target="_top" href="' + esc_(base) + '">&larr; 대시보드 / Dashboard</a>' +
+    '<p class="foot">문의 / Contact: ' + esc_(CONTACT_EMAIL) + '<br>접속 기록(계정, 시각)이 남습니다. / Access is logged.</p>';
+  return page_(inner);
+}
+
+// 관리자 전용: 명단(이름, 영문명, 교회 이메일) JSON을 Roster 탭에 저장한다. 데이터는 GitHub에 두지 않는다.
+function saveRoster(json) {
+  var me = String(Session.getActiveUser().getEmail() || '').toLowerCase();
+  if (me !== CONTACT_EMAIL.toLowerCase()) throw new Error('권한이 없습니다');
+  var arr = JSON.parse(json);
+  if (!Array.isArray(arr) || arr.length < 1 || arr.length > 500) throw new Error('명단 형식 오류');
+  var rows = arr.map(function (r) {
+    var ko = String(r[0] || '').trim(), en = String(r[1] || '').trim(), em = String(r[2] || '').trim().toLowerCase();
+    if (!ko) throw new Error('이름이 빈 행이 있습니다');
+    if (em && !/^[^@\s]+@kcpc\.org$/.test(em)) throw new Error('kcpc.org 이메일만 허용: ' + ko);
+    return [ko, en, em];
+  });
+  var ss = getSs_();
+  if (!ss) throw new Error('setup을 먼저 실행하세요');
+  var sh = ss.getSheetByName('Roster') || ss.insertSheet('Roster');
+  sh.clear();
+  sh.getRange(1, 1, 1, 3).setValues([['name_ko', 'name_en', 'kcpc_email']]).setFontWeight('bold');
+  sh.getRange(2, 1, rows.length, 3).setNumberFormat('@').setValues(rows);
+  SpreadsheetApp.flush();
+  writeLog_(me, 'ROSTER_UPLOAD');
+  return rows.length + ' members';
 }
 
 // 관리자 전용: 보고서 HTML을 시트(Report 탭)에 저장한다 (분기마다 갱신). 담당자(CONTACT_EMAIL) 외에는 거부.
@@ -227,7 +293,10 @@ function renderUpload_() {
     'google.script.run.withSuccessHandler(function(x){m.textContent="완료: "+x;})' +
     '.withFailureHandler(function(e){m.textContent="오류: "+e.message;}).saveReport(r.result);};' +
     'r.readAsText(f,"UTF-8");};' +
-    'window.addEventListener("message",function(ev){if(typeof ev.data==="string"&&ev.data.indexOf("KCPCREPORT:")===0){' +
+    'window.addEventListener("message",function(ev){if(typeof ev.data==="string"&&ev.data.indexOf("KCPCROSTER:")===0){' +
+    'google.script.run.withSuccessHandler(function(x){document.getElementById("m").textContent="완료: "+x;})' +
+    '.withFailureHandler(function(e){document.getElementById("m").textContent="오류: "+e.message;}).saveRoster(ev.data.slice(11));return;}' +
+    'if(typeof ev.data==="string"&&ev.data.indexOf("KCPCREPORT:")===0){' +
     'var m=document.getElementById("m");m.textContent="업로드 중...";' +
     'google.script.run.withSuccessHandler(function(x){m.textContent="완료: "+x;parent.postMessage("KCPCDONE:"+x,"*");})' +
     '.withFailureHandler(function(e){m.textContent="오류: "+e.message;parent.postMessage("KCPCERR:"+e.message,"*");}).saveReport(ev.data.slice(11));}});' +
