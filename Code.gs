@@ -208,11 +208,11 @@ function renderHome_(email) {
 
     '<div class="card"><h2>회계 보고서 <span>/ Financial report</span></h2>' +
     '<p class="muted" style="margin:0 0 4px">FY2023 ~ FY2026 수입, 지출, 이월금<br>Income, expenses and balance, FY2023 to FY2026</p>' +
-    '<a class="btn" target="_blank" rel="noopener noreferrer" href="' + esc_(reportUrl) + '">보고서 보기 / View report</a></div>' +
+    '<a class="btn" target="_top" href="' + esc_(reportUrl) + '">보고서 보기 / View report</a></div>' +
 
     '<div class="card"><h2>회원 명단 <span>/ Members</span></h2>' +
     '<p class="muted" style="margin:0 0 4px">안수집사회 회원 이름과 교회 이메일<br>Member names and church email</p>' +
-    '<a class="btn" target="_blank" rel="noopener noreferrer" href="' + esc_(base ? base + '?page=members' : '?page=members') + '">명단 보기 / View members</a></div>' +
+    '<a class="btn" target="_top" href="' + esc_(base ? base + '?page=members' : '?page=members') + '">명단 보기 / View members</a></div>' +
 
     '<p class="foot">문의 / Contact: ' + esc_(CONTACT_EMAIL) + '<br>' +
     '접속 기록(계정, 시각)이 남습니다. / Access is logged (account and time).</p>');
@@ -258,7 +258,7 @@ function renderMembers_() {
     'document.getElementById("se").onclick=function(){sort("en","en");};})();</script>';
   var inner = '<style>.sb{border:1px solid #d9d1bc;background:#fff;color:#1b2a4a;border-radius:8px;padding:7px 12px;font-size:14px;cursor:pointer}' +
     '.sb.on{background:#1b2a4a;color:#fff;border-color:#1b2a4a}#q{width:100%;box-sizing:border-box;padding:11px;font-size:16px;border:1px solid #d9d1bc;border-radius:10px;margin:0 0 10px}</style>' +
-    '<a class="btn" target="_blank" rel="noopener noreferrer" style="margin:0 0 18px" href="' + esc_(base) + '">&larr; 대시보드 / Dashboard</a>' +
+    '<a class="btn" target="_top" style="margin:0 0 18px" href="' + esc_(base) + '">&larr; 대시보드 / Dashboard</a>' +
     '<h1>회원 명단<br><span>Members</span></h1>' +
     '<p class="sub" id="cnt">' + rows.length + ' 명 / members</p>' +
     '<p class="muted" style="margin:0 0 14px">교회 내부용입니다. 외부 공유를 금지합니다.<br>For church internal use only. Do not share outside.</p>' +
@@ -352,17 +352,17 @@ function loadReport_() {
 function reportPage_() {
   var base = baseUrl_();
   var back = '<div style="background:#1b2a4a;padding:10px 14px;font-family:sans-serif;font-size:14px">' +
-    '<a target="_blank" rel="noopener noreferrer" style="color:#fff;text-decoration:none" href="' + esc_(base) + '">&larr; 대시보드 / Dashboard</a></div>';
+    '<a target="_top" style="color:#fff;text-decoration:none" href="' + esc_(base) + '">&larr; 대시보드 / Dashboard</a></div>';
   var html;
   try {
     html = loadReport_();
     if (!html) {
-      return wrap_(page_('<a class="btn" target="_blank" rel="noopener noreferrer" style="margin:0 0 18px" href="' + esc_(base) + '">&larr; 대시보드 / Dashboard</a>' +
+      return wrap_(page_('<a class="btn" target="_top" style="margin:0 0 18px" href="' + esc_(base) + '">&larr; 대시보드 / Dashboard</a>' +
         '<h1>회계 보고서<br><span>Financial report</span></h1><p>보고서가 아직 준비되지 않았습니다.<br>The report is not available yet.</p>'));
     }
   } catch (err) {
     console.error('report failed: ' + err);
-    return wrap_(page_('<a class="btn" target="_blank" rel="noopener noreferrer" style="margin:0 0 18px" href="' + esc_(base) + '">&larr; 대시보드 / Dashboard</a>' +
+    return wrap_(page_('<a class="btn" target="_top" style="margin:0 0 18px" href="' + esc_(base) + '">&larr; 대시보드 / Dashboard</a>' +
       '<h1>회계 보고서<br><span>Financial report</span></h1><p>보고서를 불러오지 못했습니다. ' + esc_(CONTACT_EMAIL) + ' 로 알려 주세요.<br>Could not load the report.</p>'));
   }
   if (/<body[^>]*>/i.test(html)) {
