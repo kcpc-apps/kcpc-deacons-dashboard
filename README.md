@@ -1,16 +1,22 @@
-# KCPC 안수집사회 대시보드 (문지기 v0.1)
+# KCPC 안수집사회 대시보드 (v0.2)
 
 Google Apps Script 웹앱. kcpc.org 계정 + 안수집사 허용 명단 확인 후 입장, 접속 기록을 시트에 남김.
+화면: 회비 현황(숫자만), 회계 보고서 열람. 모든 방문은 AccessLog 시트에 기록된다.
 
-## 설치
-1. Apps Script 새 프로젝트에 `Code.gs`, `appsscript.json` 내용을 붙여넣기 (Project Settings에서 manifest 표시 켜기)
-2. `setup` 함수를 1회 실행 (시트 자동 생성)
-3. 시트 `Allowlist` 탭 A2부터 허용 이메일 붙여넣기 (이 명단은 저장소에 두지 않음)
-4. Deploy > New deployment > Web app: Execute as `Me`, Who has access `Anyone within Korean Central Presbyterian Church`
+## 설치 / 갱신
+1. Apps Script에 `Code.gs`, `appsscript.json` 내용을 붙여넣기 (Project Settings에서 manifest 표시 켜기)
+2. `setup` 함수 실행 (시트 생성 또는 누락된 탭 추가, 여러 번 실행해도 안전)
+3. 시트 `Allowlist` 탭 A2부터 허용 이메일 붙여넣기 (명단은 저장소에 두지 않음)
+4. Deploy > Manage deployments에서 New version으로 배포. Execute as `Me`, Access `Anyone within Korean Central Presbyterian Church`
+5. 회계 보고서 HTML을 Drive에 `안수집사회_회계보고_FY2023-FY2026_KO-EN.html` 이름으로 올림 (같은 이름이 여러 개면 가장 최근 수정본 사용)
+
+## 운영
+- 숫자 갱신: 시트 `Data` 탭 (paid_count, paid_total, as_of)
+- "회비 납부하기" 버튼: `pay_link_enabled`를 TRUE로 바꾸면 켜짐 (기본 FALSE)
+- 연락처 이메일: `Code.gs` 맨 위 `CONTACT_EMAIL`
 
 ## 인수인계
-- `Code.gs` 맨 위 `CONTACT_EMAIL`만 바꾸면 차단 화면의 연락처가 바뀐다.
-- 허용 명단과 접속 기록 시트는 Google 드라이브에만 있다. 소유권을 공용 계정으로 이전할 것.
+시트와 스크립트 소유권을 공용 계정으로 이전할 것.
 
 ## 커밋 금지
 이메일 명단, 명단 파일, 사진, 회계 원본 HTML (.gitignore 참고)

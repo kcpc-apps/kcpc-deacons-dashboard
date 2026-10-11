@@ -1,39 +1,55 @@
 /**
- * KCPC 안수집사회 대시보드: 문지기 (Gatekeeper) v0.1
+ * KCPC 안수집사회 대시보드 v0.2 (문지기 + 단계 A)
  *
- * 배포 설정 (Deploy > New deployment > Web app)
- *   Execute as:     Me (youngmin.ma@kcpc.org)
- *   Who has access: Anyone within Korean Central Presbyterian Church
- *
- * 동작: 방문자의 이메일 주소(1개)만 확인해 허용 명단과 대조하고 접속을 기록한다.
- * 메일함, 연락처, 드라이브는 읽지 않는다.
+ * 배포: Web app / Execute as: Me / Who has access: Anyone within Korean Central Presbyterian Church
+ * 방문자의 이메일 주소(1개)만 확인해 허용 명단과 대조하고 접속을 기록한다.
+ * 메일함, 연락처는 읽지 않는다. Drive는 회계 보고서 파일 1개를 읽는 데만 쓴다.
  */
 
 // ===== 설정: 임기 교체 시 여기만 수정 =====
 var CONTACT_EMAIL = 'youngmin.ma@kcpc.org';
 var TIMEZONE = 'America/New_York';
 var SHEET_NAME = '안수집사회 대시보드 접근 기록';
+var PAY_URL = 'https://www.zeffy.com/en-US/ticketing/kcpc-ordained-deacons-fy2027-membership';
+var REPORT_FILE_NAME = '안수집사회_회계보고_FY2023-FY2026_KO-EN.html'; // Drive에서 이 이름으로 찾음
 // =========================================
 
 var PROP_ID = 'GATE_SPREADSHEET_ID';
 
-/** 최초 1회만 직접 실행: 시트를 만들고 ID를 저장한다. */
+/** 처음 1회, 그리고 버전 올린 뒤 1회 직접 실행. 여러 번 눌러도 안전하다. */
 function setup() {
   var props = PropertiesService.getScriptProperties();
-  if (props.getProperty(PROP_ID)) {
-    Logger.log('이미 설정됨: ' + SpreadsheetApp.openById(props.getProperty(PROP_ID)).getUrl());
-    return;
+  var id = props.getProperty(PROP_ID);
+  var ss;
+  if (id) {
+    ss = SpreadsheetApp.openById(id);
+  } else {
+    ss = SpreadsheetApp.create(SHEET_NAME);
+    ss.getSheets()[0].setName('Allowlist');
+    props.setProperty(PROP_ID, ss.getId());
   }
-  var ss = SpreadsheetApp.create(SHEET_NAME);
-  var allow = ss.getSheets()[0];
-  allow.setName('Allowlist');
-  allow.getRange('A1').setValue('email');
-  allow.getRange('A1').setFontWeight('bold');
-  var log = ss.insertSheet('AccessLog');
-  log.getRange('A1:C1').setValues([['time', 'email', 'status']]).setFontWeight('bold');
-  log.setFrozenRows(1);
-  props.setProperty(PROP_ID, ss.getId());
-  Logger.log('만들어짐: ' + ss.getUrl());
+  var allow = ss.getSheetByName('Allowlist');
+  if (!allow.getRange('A1').getValue()) {
+    allow.getRange('A1').setValue('email').setFontWeight('bold');
+  }
+  if (!ss.getSheetByName('AccessLog')) {
+    var log = ss.insertSheet('AccessLog');
+    log.getRange('A1:C1').setValues([['time', 'email', 'status']]).setFontWeight('bold');
+    log.setFrozenRows(1);
+  }
+  if (!ss.getSheetByName('Data')) {
+    var d = ss.insertSheet('Data');
+    d.getRange('A1:B1').setValues([['key', 'value']]).setFontWeight('bold');
+    d.getRange('A2:B6').setValues([
+      ['target', 94],
+      ['paid_count', 1],
+      ['paid_total', 130],
+      ['as_of', '2026-10-11'],
+      ['pay_link_enabled', 'FALSE']
+    ]);
+    d.getRange('D1').setValue('설명: paid_count/paid_total/as_of를 갱신하면 대시보드 숫자가 바뀐다. pay_link_enabled를 TRUE로 바꾸면 "회비 납부하기" 버튼이 켜진다.');
+  }
+  Logger.log('시트: ' + ss.getUrl());
 }
 
 function getSs_() {
@@ -52,6 +68,28 @@ function readAllowlist_() {
     .filter(function (s) { return s; });
 }
 
+function readData_() {
+  var out = { target: 94, paid_count: 0, paid_total: 0, as_of: '', pay_link_enabled: false };
+  try {
+    var ss = getSs_();
+    var sh = ss && ss.getSheetByName('Data');
+    if (!sh || sh.getLastRow() < 2) return out;
+    sh.getRange(2, 1, sh.getLastRow() - 1, 2).getValues().forEach(function (r) {
+      var k = String(r[0]).trim(), v = r[1];
+      if (k === 'as_of') {
+        out.as_of = (v instanceof Date) ? Utilities.formatDate(v, TIMEZONE, 'yyyy-MM-dd') : String(v);
+      } else if (k === 'pay_link_enabled') {
+        out.pay_link_enabled = String(v).toLowerCase() === 'true';
+      } else if (k === 'target' || k === 'paid_count' || k === 'paid_total') {
+        out[k] = Number(v) || 0;
+      }
+    });
+  } catch (e) {
+    console.error('data read failed: ' + e);
+  }
+  return out;
+}
+
 function writeLog_(email, status) {
   try {
     var ss = getSs_();
@@ -65,17 +103,17 @@ function writeLog_(email, status) {
       lock.releaseLock();
     }
   } catch (e) {
-    // 기록 실패가 화면을 막지 않게 한다.
     console.error('log failed: ' + e);
   }
 }
 
-function doGet() {
+function doGet(e) {
   var email = '';
   try {
     email = String(Session.getActiveUser().getEmail() || '').toLowerCase().trim();
-  } catch (e) {}
+  } catch (err) {}
 
+  var page = (e && e.parameter && e.parameter.page) || 'home';
   var status;
   if (!email) {
     status = 'UNKNOWN';
@@ -84,9 +122,23 @@ function doGet() {
   } else {
     status = 'DENIED';
   }
-  writeLog_(email, status);
 
-  return HtmlService.createHtmlOutput(render_(status, email))
+  var out;
+  if (status !== 'ALLOWED') {
+    writeLog_(email, status);
+    out = wrap_(renderDenied_());
+  } else if (page === 'report') {
+    writeLog_(email, 'REPORT_VIEW');
+    return reportPage_();
+  } else {
+    writeLog_(email, 'ALLOWED');
+    out = wrap_(renderHome_(email));
+  }
+  return out;
+}
+
+function wrap_(html) {
+  return HtmlService.createHtmlOutput(html)
     .setTitle('KCPC 안수집사회 / Ordained Deacons')
     .addMetaTag('viewport', 'width=device-width, initial-scale=1');
 }
@@ -97,29 +149,94 @@ function esc_(s) {
   });
 }
 
-function render_(status, email) {
-  var contact = esc_(CONTACT_EMAIL);
-  var body;
-  if (status === 'ALLOWED') {
-    body =
-      '<h1>안수집사회 대시보드<br><span>Ordained Deacons Dashboard</span></h1>' +
-      '<p class="ok">입장이 확인되었습니다. / Access confirmed.</p>' +
-      '<p class="small">' + esc_(email) + '</p>' +
-      '<p>대시보드 내용은 준비 중입니다.<br>The dashboard content is coming soon.</p>';
-  } else {
-    body =
-      '<h1>안수집사회 회원 전용 페이지입니다<br><span>This page is for Ordained Deacons members only</span></h1>' +
-      '<p>안수집사님인데 접속이 되지 않는다면 <b>' + contact + '</b> 로 연락해 주세요.<br>' +
-      'If you are an Ordained Deacon and cannot access this page, please contact <b>' + contact + '</b>.</p>';
+function money_(n) {
+  return '$' + Number(n).toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ',').replace(/\.00$/, '');
+}
+
+function baseUrl_() {
+  try { return ScriptApp.getService().getUrl(); } catch (e) { return ''; }
+}
+
+var CSS_ =
+  'body{margin:0;background:#faf6ee;color:#1b2a4a;font-family:-apple-system,"Malgun Gothic",sans-serif;}' +
+  '.bar{height:8px;background:#1b2a4a;}.wrap{max-width:560px;margin:0 auto;padding:28px 16px 40px;}' +
+  'h1{font-size:22px;line-height:1.4;margin:0 0 4px;}h1 span,.en{font-size:14px;font-weight:400;color:#4a5a7a;}' +
+  '.sub{font-size:13px;color:#6a7690;margin:0 0 20px;}' +
+  '.card{background:#fff;border:1px solid #e3dccb;border-radius:14px;padding:18px;margin:0 0 14px;}' +
+  '.card h2{font-size:16px;margin:0 0 10px;}.card h2 span{font-size:13px;font-weight:400;color:#4a5a7a;}' +
+  '.big{font-size:30px;font-weight:700;line-height:1.2;}.big small{font-size:14px;font-weight:400;color:#4a5a7a;}' +
+  '.row{display:flex;gap:24px;flex-wrap:wrap;}.muted{font-size:13px;color:#6a7690;margin:8px 0 0;}' +
+  '.btn{display:block;text-align:center;background:#1b2a4a;color:#fff;text-decoration:none;border-radius:10px;padding:13px;margin-top:14px;font-weight:600;}' +
+  '.btn.off{background:#ece6d6;color:#4a5a7a;border:1px solid #d9d1bc;}.foot{font-size:13px;color:#6a7690;line-height:1.6;margin-top:22px;}' +
+  'p{font-size:16px;line-height:1.6;}';
+
+function page_(inner) {
+  return '<!doctype html><html><head><meta charset="utf-8"><style>' + CSS_ + '</style></head><body>' +
+    '<div class="bar"></div><div class="wrap">' + inner + '</div><div class="bar"></div></body></html>';
+}
+
+function renderDenied_() {
+  var c = esc_(CONTACT_EMAIL);
+  return page_(
+    '<h1>안수집사회 회원 전용 페이지입니다<br><span>This page is for Ordained Deacons members only</span></h1>' +
+    '<p>안수집사님인데 접속이 되지 않는다면 <b>' + c + '</b> 로 연락해 주세요.<br>' +
+    'If you are an Ordained Deacon and cannot access this page, please contact <b>' + c + '</b>.</p>' +
+    '<p class="foot">접속 시도는 기록됩니다.<br>Access attempts are logged.</p>');
+}
+
+function renderHome_(email) {
+  var d = readData_();
+  var payBtn = d.pay_link_enabled
+    ? '<a class="btn" target="_top" href="' + esc_(PAY_URL) + '">회비 납부하기 / Pay dues</a>'
+    : '<span class="btn off">납부 안내는 곧 열립니다 / Payment opens soon</span>';
+  var asOf = d.as_of ? ' · ' + esc_(d.as_of) + ' 기준 / as of ' + esc_(d.as_of) : '';
+  var base = baseUrl_();
+  var reportUrl = base ? base + '?page=report' : '?page=report';
+  return page_(
+    '<h1>안수집사회 대시보드<br><span>Ordained Deacons Dashboard</span></h1>' +
+    '<p class="sub">' + esc_(email) + '</p>' +
+
+    '<div class="card"><h2>FY2027 회비 현황 <span>/ FY2027 dues</span></h2>' +
+    '<div class="row"><div><div class="big">' + d.paid_count + '<small> 명 납부 / paid</small></div></div>' +
+    '<div><div class="big">' + money_(d.paid_total) + '<small> 총액 / total</small></div></div></div>' +
+    '<p class="muted">연회비 1인 $130 / $130 per person' + asOf + '</p>' + payBtn + '</div>' +
+
+    '<div class="card"><h2>회계 보고서 <span>/ Financial report</span></h2>' +
+    '<p class="muted" style="margin:0 0 4px">FY2023 ~ FY2026 수입, 지출, 이월금<br>Income, expenses and balance, FY2023 to FY2026</p>' +
+    '<a class="btn" target="_top" href="' + esc_(reportUrl) + '">보고서 보기 / View report</a></div>' +
+
+    '<p class="foot">문의 / Contact: ' + esc_(CONTACT_EMAIL) + '<br>' +
+    '접속 기록(계정, 시각)이 남습니다. / Access is logged (account and time).</p>');
+}
+
+function reportPage_() {
+  var base = baseUrl_();
+  var back = '<div style="background:#1b2a4a;padding:10px 14px;font-family:sans-serif;font-size:14px">' +
+    '<a target="_top" style="color:#fff;text-decoration:none" href="' + esc_(base) + '">&larr; 대시보드 / Dashboard</a></div>';
+  var html;
+  try {
+    var files = DriveApp.getFilesByName(REPORT_FILE_NAME);
+    var best = null;
+    while (files.hasNext()) {
+      var f = files.next();
+      if (!best || f.getLastUpdated() > best.getLastUpdated()) best = f;
+    }
+    if (!best) {
+      return wrap_(page_('<h1>회계 보고서<br><span>Financial report</span></h1><p>보고서가 아직 준비되지 않았습니다.<br>The report is not available yet.</p>' +
+        '<a class="btn" target="_top" href="' + esc_(base) + '">&larr; 대시보드 / Dashboard</a>'));
+    }
+    html = best.getBlob().getDataAsString('UTF-8');
+  } catch (err) {
+    console.error('report failed: ' + err);
+    return wrap_(page_('<h1>회계 보고서<br><span>Financial report</span></h1><p>보고서를 불러오지 못했습니다. ' + esc_(CONTACT_EMAIL) + ' 로 알려 주세요.<br>Could not load the report.</p>' +
+      '<a class="btn" target="_top" href="' + esc_(base) + '">&larr; 대시보드 / Dashboard</a>'));
   }
-  var notice =
-    '<p class="small">접속 기록(계정, 시각)이 남습니다.<br>Access is logged (account and time).</p>';
-  var css =
-    'body{margin:0;background:#faf6ee;color:#1b2a4a;font-family:-apple-system,"Malgun Gothic",sans-serif;}' +
-    '.wrap{max-width:520px;margin:0 auto;padding:40px 20px;}' +
-    '.bar{height:8px;background:#1b2a4a;}' +
-    'h1{font-size:22px;line-height:1.4;margin:0 0 20px;}h1 span{font-size:15px;font-weight:400;color:#4a5a7a;}' +
-    'p{font-size:16px;line-height:1.6;}.ok{font-weight:600;}.small{font-size:13px;color:#6a7690;}';
-  return '<!doctype html><html><head><meta charset="utf-8"><style>' + css + '</style></head><body>' +
-    '<div class="bar"></div><div class="wrap">' + body + notice + '</div><div class="bar"></div></body></html>';
+  if (/<body[^>]*>/i.test(html)) {
+    html = html.replace(/<body[^>]*>/i, function (m) { return m + back; });
+  } else {
+    html = back + html;
+  }
+  return HtmlService.createHtmlOutput(html)
+    .setTitle('KCPC 안수집사회 회계 보고서')
+    .addMetaTag('viewport', 'width=device-width, initial-scale=1');
 }
