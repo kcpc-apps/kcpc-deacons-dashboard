@@ -1,0 +1,10 @@
+# 개인정보: 절대 커밋 금지
+allowlist_emails*.txt
+*DO_NOT_COMMIT*
+roster*
+*.xlsx
+*.csv
+photos/
+*.png
+*.jpg
+회계보고*.html
