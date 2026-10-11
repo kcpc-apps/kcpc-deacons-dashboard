@@ -130,6 +130,8 @@ function doGet(e) {
   } else if (page === 'report') {
     writeLog_(email, 'REPORT_VIEW');
     return reportPage_();
+  } else if (page === 'upload' && email === CONTACT_EMAIL.toLowerCase()) {
+    return wrap_(renderUpload_());
   } else {
     writeLog_(email, 'ALLOWED');
     out = wrap_(renderHome_(email));
@@ -207,6 +209,36 @@ function renderHome_(email) {
 
     '<p class="foot">문의 / Contact: ' + esc_(CONTACT_EMAIL) + '<br>' +
     '접속 기록(계정, 시각)이 남습니다. / Access is logged (account and time).</p>');
+}
+
+// 관리자 전용: 보고서 HTML을 Drive에 올린다 (분기마다 갱신). 담당자(CONTACT_EMAIL) 외에는 거부.
+function renderUpload_() {
+  return page_(
+    '<h1>보고서 업로드<br><span>Upload report</span></h1>' +
+    '<p>' + esc_(REPORT_FILE_NAME) + '</p>' +
+    '<p><input type="file" id="f" accept=".html,text/html"></p>' +
+    '<p><button id="b" style="padding:10px 16px;font-size:16px">업로드 / Upload</button></p>' +
+    '<p id="m" class="muted"></p>' +
+    '<script>' +
+    'document.getElementById("b").onclick=function(){' +
+    'var m=document.getElementById("m");var f=document.getElementById("f").files[0];' +
+    'if(!f){m.textContent="파일을 선택하세요";return;}' +
+    'var r=new FileReader();r.onload=function(){m.textContent="업로드 중...";' +
+    'google.script.run.withSuccessHandler(function(x){m.textContent="완료: "+x;})' +
+    '.withFailureHandler(function(e){m.textContent="오류: "+e.message;}).saveReport(r.result);};' +
+    'r.readAsText(f,"UTF-8");};' +
+    '</script>');
+}
+
+function saveReport(text) {
+  var me = String(Session.getActiveUser().getEmail() || '').toLowerCase();
+  if (me !== CONTACT_EMAIL.toLowerCase()) throw new Error('권한이 없습니다');
+  if (!text || text.length < 1000 || text.toLowerCase().indexOf('<html') === -1) {
+    throw new Error('올바른 HTML 파일이 아닙니다');
+  }
+  var f = DriveApp.createFile(REPORT_FILE_NAME, text, MimeType.HTML);
+  writeLog_(me, 'REPORT_UPLOAD');
+  return f.getSize() + ' bytes';
 }
 
 function reportPage_() {
