@@ -234,22 +234,40 @@ function renderMembers_() {
   rows.sort(function (x, y) { return String(x[0]).localeCompare(String(y[0]), 'ko'); });
   var td = 'padding:9px 6px;border-bottom:1px solid #e3dccb';
   var body = rows.map(function (r) {
-    var mail = String(r[2] || '').trim();
+    var ko = String(r[0]).trim(), en = String(r[1] || '').trim(), mail = String(r[2] || '').trim();
     var cell = mail
       ? '<a href="mailto:' + esc_(mail) + '" target="_top" style="color:#1b2a4a">' + esc_(mail) + '</a>'
       : '<span class="muted">개인 메일 사용 / Uses personal email</span>';
-    var en = String(r[1] || '').trim();
-    return '<tr><td style="' + td + '"><b>' + esc_(r[0]) + '</b>' +
+    var q = (ko + ' ' + en + ' ' + mail).toLowerCase();
+    return '<tr data-ko="' + esc_(ko) + '" data-en="' + esc_(en.toLowerCase()) + '" data-q="' + esc_(q) + '">' +
+      '<td style="' + td + '"><b>' + esc_(ko) + '</b>' +
       (en ? '<br><span class="en">' + esc_(en) + '</span>' : '') + '</td>' +
       '<td style="' + td + ';font-size:14px;word-break:break-all">' + cell + '</td></tr>';
   }).join('');
-  var inner = '<h1>회원 명단<br><span>Members</span></h1>' +
-    '<p class="sub">' + rows.length + ' 명 / members</p>' +
+  var script =
+    '<script>(function(){var tb=document.getElementById("tb");var rows=[].slice.call(tb.rows);' +
+    'var q=document.getElementById("q");var cnt=document.getElementById("cnt");' +
+    'function show(){var s=q.value.toLowerCase().trim();var n=0;rows.forEach(function(r){' +
+    'var ok=!s||r.getAttribute("data-q").indexOf(s)!==-1;r.style.display=ok?"":"none";if(ok)n++;});' +
+    'cnt.textContent=n+" 명 / members";}' +
+    'function sort(k,l){rows.sort(function(a,b){var x=a.getAttribute("data-"+k),y=b.getAttribute("data-"+k);' +
+    'if(!x&&y)return 1;if(x&&!y)return -1;return x.localeCompare(y,l);});' +
+    'rows.forEach(function(r){tb.appendChild(r);});' +
+    'document.getElementById("sk").className=k==="ko"?"sb on":"sb";document.getElementById("se").className=k==="en"?"sb on":"sb";}' +
+    'q.oninput=show;document.getElementById("sk").onclick=function(){sort("ko","ko");};' +
+    'document.getElementById("se").onclick=function(){sort("en","en");};})();</script>';
+  var inner = '<style>.sb{border:1px solid #d9d1bc;background:#fff;color:#1b2a4a;border-radius:8px;padding:7px 12px;font-size:14px;cursor:pointer}' +
+    '.sb.on{background:#1b2a4a;color:#fff;border-color:#1b2a4a}#q{width:100%;box-sizing:border-box;padding:11px;font-size:16px;border:1px solid #d9d1bc;border-radius:10px;margin:0 0 10px}</style>' +
+    '<a class="btn" target="_top" style="margin:0 0 18px" href="' + esc_(base) + '">&larr; 대시보드 / Dashboard</a>' +
+    '<h1>회원 명단<br><span>Members</span></h1>' +
+    '<p class="sub" id="cnt">' + rows.length + ' 명 / members</p>' +
     '<p class="muted" style="margin:0 0 14px">교회 내부용입니다. 외부 공유를 금지합니다.<br>For church internal use only. Do not share outside.</p>' +
     (rows.length
-      ? '<div class="card" style="padding:8px 12px"><table style="width:100%;border-collapse:collapse">' + body + '</table></div>'
+      ? '<input id="q" type="search" placeholder="이름, 영문 이름, 이메일 검색 / Search name or email" autocomplete="off">' +
+        '<p style="margin:0 0 12px"><button class="sb on" id="sk" type="button">가나다순 / Korean</button> ' +
+        '<button class="sb" id="se" type="button">ABC순 / English</button></p>' +
+        '<div class="card" style="padding:8px 12px"><table style="width:100%;border-collapse:collapse"><tbody id="tb">' + body + '</tbody></table></div>' + script
       : '<p>명단이 아직 준비되지 않았습니다.<br>The member list is not available yet.</p>') +
-    '<a class="btn" target="_top" href="' + esc_(base) + '">&larr; 대시보드 / Dashboard</a>' +
     '<p class="foot">문의 / Contact: ' + esc_(CONTACT_EMAIL) + '<br>접속 기록(계정, 시각)이 남습니다. / Access is logged.</p>';
   return page_(inner);
 }
@@ -339,13 +357,13 @@ function reportPage_() {
   try {
     html = loadReport_();
     if (!html) {
-      return wrap_(page_('<h1>회계 보고서<br><span>Financial report</span></h1><p>보고서가 아직 준비되지 않았습니다.<br>The report is not available yet.</p>' +
-        '<a class="btn" target="_top" href="' + esc_(base) + '">&larr; 대시보드 / Dashboard</a>'));
+      return wrap_(page_('<a class="btn" target="_top" style="margin:0 0 18px" href="' + esc_(base) + '">&larr; 대시보드 / Dashboard</a>' +
+        '<h1>회계 보고서<br><span>Financial report</span></h1><p>보고서가 아직 준비되지 않았습니다.<br>The report is not available yet.</p>'));
     }
   } catch (err) {
     console.error('report failed: ' + err);
-    return wrap_(page_('<h1>회계 보고서<br><span>Financial report</span></h1><p>보고서를 불러오지 못했습니다. ' + esc_(CONTACT_EMAIL) + ' 로 알려 주세요.<br>Could not load the report.</p>' +
-      '<a class="btn" target="_top" href="' + esc_(base) + '">&larr; 대시보드 / Dashboard</a>'));
+    return wrap_(page_('<a class="btn" target="_top" style="margin:0 0 18px" href="' + esc_(base) + '">&larr; 대시보드 / Dashboard</a>' +
+      '<h1>회계 보고서<br><span>Financial report</span></h1><p>보고서를 불러오지 못했습니다. ' + esc_(CONTACT_EMAIL) + ' 로 알려 주세요.<br>Could not load the report.</p>'));
   }
   if (/<body[^>]*>/i.test(html)) {
     html = html.replace(/<body[^>]*>/i, function (m) { return m + back; });
