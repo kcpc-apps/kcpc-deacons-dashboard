@@ -3,7 +3,7 @@
  *
  * 배포: Web app / Execute as: Me / Who has access: Anyone within Korean Central Presbyterian Church
  * 방문자의 이메일 주소(1개)만 확인해 허용 명단과 대조하고 접속을 기록한다.
- * 메일함, 연락처는 읽지 않는다. Drive는 회계 보고서 파일 1개를 읽는 데만 쓴다.
+ * 메일함, 연락처, 드라이브는 읽지 않는다. 회계 보고서는 같은 구글 시트의 Report 탭에 보관한다.
  */
 
 // ===== 설정: 임기 교체 시 여기만 수정 =====
@@ -11,7 +11,7 @@ var CONTACT_EMAIL = 'youngmin.ma@kcpc.org';
 var TIMEZONE = 'America/New_York';
 var SHEET_NAME = '안수집사회 대시보드 접근 기록';
 var PAY_URL = 'https://www.zeffy.com/en-US/ticketing/kcpc-ordained-deacons-fy2027-membership';
-var REPORT_FILE_NAME = '안수집사회_회계보고_FY2023-FY2026_KO-EN.html'; // Drive에서 이 이름으로 찾음
+var REPORT_CHUNK = 40000; // 시트 셀 한도(50,000자)보다 작게 나눠 저장
 // =========================================
 
 var PROP_ID = 'GATE_SPREADSHEET_ID';
@@ -211,11 +211,11 @@ function renderHome_(email) {
     '접속 기록(계정, 시각)이 남습니다. / Access is logged (account and time).</p>');
 }
 
-// 관리자 전용: 보고서 HTML을 Drive에 올린다 (분기마다 갱신). 담당자(CONTACT_EMAIL) 외에는 거부.
+// 관리자 전용: 보고서 HTML을 시트(Report 탭)에 저장한다 (분기마다 갱신). 담당자(CONTACT_EMAIL) 외에는 거부.
 function renderUpload_() {
   return page_(
     '<h1>보고서 업로드<br><span>Upload report</span></h1>' +
-    '<p>' + esc_(REPORT_FILE_NAME) + '</p>' +
+    '<p>회계 보고서 HTML 파일을 선택하세요. / Choose the report HTML file.</p>' +
     '<p><input type="file" id="f" accept=".html,text/html"></p>' +
     '<p><button id="b" style="padding:10px 16px;font-size:16px">업로드 / Upload</button></p>' +
     '<p id="m" class="muted"></p>' +
@@ -227,6 +227,10 @@ function renderUpload_() {
     'google.script.run.withSuccessHandler(function(x){m.textContent="완료: "+x;})' +
     '.withFailureHandler(function(e){m.textContent="오류: "+e.message;}).saveReport(r.result);};' +
     'r.readAsText(f,"UTF-8");};' +
+    'window.addEventListener("message",function(ev){if(typeof ev.data==="string"&&ev.data.indexOf("KCPCREPORT:")===0){' +
+    'var m=document.getElementById("m");m.textContent="업로드 중...";' +
+    'google.script.run.withSuccessHandler(function(x){m.textContent="완료: "+x;parent.postMessage("KCPCDONE:"+x,"*");})' +
+    '.withFailureHandler(function(e){m.textContent="오류: "+e.message;parent.postMessage("KCPCERR:"+e.message,"*");}).saveReport(ev.data.slice(11));}});' +
     '</script>');
 }
 
@@ -236,9 +240,26 @@ function saveReport(text) {
   if (!text || text.length < 1000 || text.toLowerCase().indexOf('<html') === -1) {
     throw new Error('올바른 HTML 파일이 아닙니다');
   }
-  var f = DriveApp.createFile(REPORT_FILE_NAME, text, MimeType.HTML);
+  var ss = getSs_();
+  if (!ss) throw new Error('setup을 먼저 실행하세요');
+  var sh = ss.getSheetByName('Report') || ss.insertSheet('Report');
+  var rows = [];
+  for (var p = 0; p < text.length; p += REPORT_CHUNK) {
+    rows.push(['~' + text.substr(p, REPORT_CHUNK)]); // 앞의 ~는 수식 오인 방지용
+  }
+  sh.clear();
+  sh.getRange(1, 1, rows.length, 1).setNumberFormat('@').setValues(rows);
+  SpreadsheetApp.flush();
   writeLog_(me, 'REPORT_UPLOAD');
-  return f.getSize() + ' bytes';
+  return rows.length + ' chunks, ' + text.length + ' chars';
+}
+
+function loadReport_() {
+  var ss = getSs_();
+  var sh = ss && ss.getSheetByName('Report');
+  if (!sh || sh.getLastRow() < 1) return '';
+  return sh.getRange(1, 1, sh.getLastRow(), 1).getValues()
+    .map(function (r) { return String(r[0]).slice(1); }).join('');
 }
 
 function reportPage_() {
@@ -247,17 +268,11 @@ function reportPage_() {
     '<a target="_top" style="color:#fff;text-decoration:none" href="' + esc_(base) + '">&larr; 대시보드 / Dashboard</a></div>';
   var html;
   try {
-    var files = DriveApp.getFilesByName(REPORT_FILE_NAME);
-    var best = null;
-    while (files.hasNext()) {
-      var f = files.next();
-      if (!best || f.getLastUpdated() > best.getLastUpdated()) best = f;
-    }
-    if (!best) {
+    html = loadReport_();
+    if (!html) {
       return wrap_(page_('<h1>회계 보고서<br><span>Financial report</span></h1><p>보고서가 아직 준비되지 않았습니다.<br>The report is not available yet.</p>' +
         '<a class="btn" target="_top" href="' + esc_(base) + '">&larr; 대시보드 / Dashboard</a>'));
     }
-    html = best.getBlob().getDataAsString('UTF-8');
   } catch (err) {
     console.error('report failed: ' + err);
     return wrap_(page_('<h1>회계 보고서<br><span>Financial report</span></h1><p>보고서를 불러오지 못했습니다. ' + esc_(CONTACT_EMAIL) + ' 로 알려 주세요.<br>Could not load the report.</p>' +

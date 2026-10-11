@@ -8,7 +8,7 @@ Google Apps Script 웹앱. kcpc.org 계정 + 안수집사 허용 명단 확인 �
 2. `setup` 함수 실행 (시트 생성 또는 누락된 탭 추가, 여러 번 실행해도 안전)
 3. 시트 `Allowlist` 탭 A2부터 허용 이메일 붙여넣기 (명단은 저장소에 두지 않음)
 4. Deploy > Manage deployments에서 New version으로 배포. Execute as `Me`, Access `Anyone within Korean Central Presbyterian Church`
-5. 회계 보고서 HTML을 Drive에 `안수집사회_회계보고_FY2023-FY2026_KO-EN.html` 이름으로 올림 (같은 이름이 여러 개면 가장 최근 수정본 사용)
+5. 회계 보고서는 담당자(CONTACT_EMAIL)만 `?page=upload` 에서 올림. 같은 시트의 Report 탭에 조각으로 저장되며 Drive 권한은 쓰지 않음 (분기마다 재업로드)
 
 ## 운영
 - 숫자 갱신: 시트 `Data` 탭 (paid_count, paid_total, as_of)
