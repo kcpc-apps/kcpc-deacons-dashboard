@@ -149,6 +149,7 @@ function doGet(e) {
 function wrap_(html) {
   return HtmlService.createHtmlOutput(html)
     .setTitle('KCPC 안수집사회 / Ordained Deacons')
+    .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL)
     .addMetaTag('viewport', 'width=device-width, initial-scale=1');
 }
 
@@ -167,21 +168,30 @@ function baseUrl_() {
 }
 
 var CSS_ =
-  'body{margin:0;background:#faf6ee;color:#1b2a4a;font-family:-apple-system,"Malgun Gothic",sans-serif;}' +
-  '.bar{height:8px;background:#1b2a4a;}.wrap{max-width:560px;margin:0 auto;padding:28px 16px 40px;}' +
-  'h1{font-size:22px;line-height:1.4;margin:0 0 4px;}h1 span,.en{font-size:14px;font-weight:400;color:#4a5a7a;}' +
-  '.sub{font-size:13px;color:#6a7690;margin:0 0 20px;}' +
-  '.card{background:#fff;border:1px solid #e3dccb;border-radius:14px;padding:18px;margin:0 0 14px;}' +
-  '.card h2{font-size:16px;margin:0 0 10px;}.card h2 span{font-size:13px;font-weight:400;color:#4a5a7a;}' +
-  '.big{font-size:30px;font-weight:700;line-height:1.2;}.big small{font-size:14px;font-weight:400;color:#4a5a7a;}' +
-  '.row{display:flex;gap:24px;flex-wrap:wrap;}.muted{font-size:13px;color:#6a7690;margin:8px 0 0;}' +
-  '.btn{display:block;text-align:center;background:#1b2a4a;color:#fff;text-decoration:none;border-radius:10px;padding:13px;margin-top:14px;font-weight:600;}' +
-  '.btn.off{background:#ece6d6;color:#4a5a7a;border:1px solid #d9d1bc;}.foot{font-size:13px;color:#6a7690;line-height:1.6;margin-top:22px;}.org{text-align:center;font-size:12px;color:#6a7690;letter-spacing:.3px;margin:26px 0 6px;}' +
+  ':root{--ink:#1F3556;--mut:#5B6B85;--line:#E3EAF4;--in:#2FBF8F;--sky:#4C9BFF}' +
+  '*{box-sizing:border-box}' +
+  'body{margin:0;color:var(--ink);font-family:-apple-system,"Malgun Gothic","Noto Sans KR",sans-serif;background:#F6FAFF;background-image:linear-gradient(180deg,#FFF8EC 0,#F2F9FF 380px,#F6FAFF 100%);background-repeat:no-repeat;min-height:100vh;}' +
+  '.topbar{background:var(--ink);padding:10px 14px;font-size:14px;}.topbar a{color:#fff;text-decoration:none;font-weight:600;}' +
+  '.wrap{max-width:620px;margin:0 auto;padding:26px 16px 40px;}' +
+  '.eb{display:inline-block;margin:0 0 10px;background:#E8F2FF;color:var(--sky);font-size:12px;font-weight:700;padding:4px 10px;border-radius:999px;letter-spacing:.3px;}' +
+  'h1{font-size:26px;line-height:1.3;margin:0 0 4px;}h1 span,.en{font-size:15px;font-weight:500;color:var(--mut);}' +
+  '.sub{font-size:13px;color:var(--mut);margin:0 0 20px;}' +
+  '.card{background:#fff;border-radius:20px;padding:18px;margin:0 0 16px;box-shadow:0 6px 20px rgba(31,53,86,.08);}' +
+  '.card h2{font-size:17px;margin:0 0 10px;}.card h2 span{font-size:14px;font-weight:500;color:var(--mut);}' +
+  '.big{font-size:30px;font-weight:700;line-height:1.2;}.big small{font-size:14px;font-weight:500;color:var(--mut);}' +
+  '.row{display:flex;gap:24px;flex-wrap:wrap;}.muted{font-size:13px;color:var(--mut);margin:8px 0 0;}' +
+  '.btn{display:block;text-align:center;background:var(--ink);color:#fff;text-decoration:none;border-radius:14px;padding:13px;margin-top:14px;font-weight:700;}' +
+  '.btn.off{background:#EEF3FA;color:var(--mut);border:1px solid var(--line);}.foot{font-size:13px;color:var(--mut);line-height:1.6;margin-top:22px;text-align:center;}' +
+  '.org{text-align:center;font-size:12px;color:var(--mut);letter-spacing:.3px;margin:18px 0 6px;}' +
   'p{font-size:16px;line-height:1.6;}';
 
-function page_(inner) {
+function backBar_(base) {
+  return '<div class="topbar"><a target="_top" href="' + esc_(base) + '">&larr; 대시보드 / Dashboard</a></div>';
+}
+
+function page_(inner, top) {
   return '<!doctype html><html><head><meta charset="utf-8"><style>' + CSS_ + '</style></head><body>' +
-    '<div class="bar"></div><div class="wrap">' + inner + '<p class="org">' + ORG_NAME + '</p></div><div class="bar"></div></body></html>';
+    (top || '') + '<div class="wrap">' + inner + '<p class="org">' + ORG_NAME + '</p></div></body></html>';
 }
 
 function renderDenied_() {
@@ -202,6 +212,7 @@ function renderHome_(email) {
   var base = baseUrl_();
   var reportUrl = base ? base + '?page=report' : '?page=report';
   return page_(
+    '<span class="eb">2026 ORDAINED DEACONS</span>' +
     '<h1>안수집사회 대시보드<br><span>Ordained Deacons Dashboard</span></h1>' +
     '<p class="sub">' + esc_(email) + '</p>' +
 
@@ -269,7 +280,6 @@ function renderMembers_() {
     'document.getElementById("se").onclick=function(){sort("en","en");};})();</script>';
   var inner = '<style>.sb{border:1px solid #d9d1bc;background:#fff;color:#1b2a4a;border-radius:8px;padding:7px 12px;font-size:14px;cursor:pointer}' +
     '.sb.on{background:#1b2a4a;color:#fff;border-color:#1b2a4a}#q{width:100%;box-sizing:border-box;padding:11px;font-size:16px;border:1px solid #d9d1bc;border-radius:10px;margin:0 0 10px}</style>' +
-    '<a class="btn" target="_top" style="margin:0 0 18px" href="' + esc_(base) + '">&larr; 대시보드 / Dashboard</a>' +
     '<h1>회원 명단<br><span>Members</span></h1>' +
     '<p class="sub" id="cnt">' + rows.length + ' 명 / members</p>' +
     '<p class="muted" style="margin:0 0 14px">교회 내부용입니다. 외부 공유를 금지합니다.<br>For church internal use only. Do not share outside.</p>' +
@@ -280,7 +290,7 @@ function renderMembers_() {
         '<div class="card" style="padding:8px 12px"><table style="width:100%;border-collapse:collapse"><tbody id="tb">' + body + '</tbody></table></div>' + script
       : '<p>명단이 아직 준비되지 않았습니다.<br>The member list is not available yet.</p>') +
     '<p class="foot">문의 / Contact: ' + esc_(CONTACT_EMAIL) + '<br>접속 기록(계정, 시각)이 남습니다. / Access is logged.</p>';
-  return page_(inner);
+  return page_(inner, backBar_(base));
 }
 
 // 관리자 전용: 명단(이름, 영문명, 교회 이메일) JSON을 Roster 탭에 저장한다. 데이터는 GitHub에 두지 않는다.
@@ -388,13 +398,11 @@ function reportPage_() {
   try {
     html = loadReport_();
     if (!html) {
-      return wrap_(page_('<a class="btn" target="_top" style="margin:0 0 18px" href="' + esc_(base) + '">&larr; 대시보드 / Dashboard</a>' +
-        '<h1>회계 보고서<br><span>Financial report</span></h1><p>보고서가 아직 준비되지 않았습니다.<br>The report is not available yet.</p>'));
+      return wrap_(page_('<h1>회계 보고서<br><span>Financial report</span></h1><p>보고서가 아직 준비되지 않았습니다.<br>The report is not available yet.</p>', backBar_(base)));
     }
   } catch (err) {
     console.error('report failed: ' + err);
-    return wrap_(page_('<a class="btn" target="_top" style="margin:0 0 18px" href="' + esc_(base) + '">&larr; 대시보드 / Dashboard</a>' +
-      '<h1>회계 보고서<br><span>Financial report</span></h1><p>보고서를 불러오지 못했습니다. ' + esc_(CONTACT_EMAIL) + ' 로 알려 주세요.<br>Could not load the report.</p>'));
+    return wrap_(page_('<h1>회계 보고서<br><span>Financial report</span></h1><p>보고서를 불러오지 못했습니다. ' + esc_(CONTACT_EMAIL) + ' 로 알려 주세요.<br>Could not load the report.</p>', backBar_(base)));
   }
   if (/<body[^>]*>/i.test(html)) {
     html = html.replace(/<body[^>]*>/i, function (m) { return m + back; });
