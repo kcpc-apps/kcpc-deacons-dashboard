@@ -267,3 +267,20 @@ function simplify() {
   if (blank && blank.getLastRow() === 0 && ss.getSheets().length > 1) ss.deleteSheet(blank);
   refresh_(form);
 }
+
+// 지도와 위치별 안내를 한 장의 카드 이미지(JPEG, base64 CARD_B64)로 합쳐 폼 맨 위에 넣는다.
+// 라이브 프로젝트에는 이미지 문자열이 들어 있고, 이 사본에서는 용량 때문에 생략했다. 반복 실행 안전.
+function mergeCards() {
+  var form = FormApp.openById(props_().getProperty('FORM_ID'));
+  form.getItems(FormApp.ItemType.IMAGE).forEach(function (it) {
+    var img = it.asImageItem();
+    if (img.getHelpText() === 'guide-card' || it.getTitle().indexOf('위치 안내') === 0) form.deleteItem(it);
+  });
+  form.getItems(FormApp.ItemType.SECTION_HEADER).forEach(function (it) {
+    if (it.getTitle() === '위치별 안내 / Location guide') form.deleteItem(it);
+  });
+  var card = form.addImageItem();
+  card.setImage(Utilities.newBlob(Utilities.base64Decode(CARD_B64), 'image/jpeg', 'card.jpg'));
+  card.setHelpText('guide-card');
+  form.moveItem(card.getIndex(), 0);
+}
