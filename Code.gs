@@ -149,7 +149,6 @@ function doGet(e) {
 function wrap_(html) {
   return HtmlService.createHtmlOutput(html)
     .setTitle('KCPC 안수집사회 / Ordained Deacons')
-    .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL)
     .addMetaTag('viewport', 'width=device-width, initial-scale=1');
 }
 
@@ -411,6 +410,5 @@ function reportPage_() {
   }
   return HtmlService.createHtmlOutput(html)
     .setTitle('KCPC 안수집사회 회계 보고서')
-    .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL)
     .addMetaTag('viewport', 'width=device-width, initial-scale=1');
 }
