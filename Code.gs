@@ -7,7 +7,9 @@
  */
 
 // ===== 설정: 임기 교체 시 여기만 수정 =====
-var CONTACT_EMAIL = 'youngmin.ma@kcpc.org';
+var CONTACT_EMAIL = 'deacon.mng@kcpc.org';   // 화면에 보이는 문의처 (그룹 메일)
+var ADMIN_EMAIL = 'youngmin.ma@kcpc.org';    // 업로드, 저장 권한 계정 (화면에 표시하지 않음)
+var ORG_NAME = '2026 KCPC Ordained Deacons Leadership';
 var TIMEZONE = 'America/New_York';
 var SHEET_NAME = '안수집사회 대시보드 접근 기록';
 var PAY_URL = 'https://www.zeffy.com/en-US/ticketing/kcpc-ordained-deacons-fy2027-membership';
@@ -135,7 +137,7 @@ function doGet(e) {
   } else if (page === 'members') {
     writeLog_(email, 'MEMBERS_VIEW');
     return wrap_(renderMembers_());
-  } else if (page === 'upload' && email === CONTACT_EMAIL.toLowerCase()) {
+  } else if (page === 'upload' && email === ADMIN_EMAIL.toLowerCase()) {
     return wrap_(renderUpload_());
   } else {
     writeLog_(email, 'ALLOWED');
@@ -174,12 +176,12 @@ var CSS_ =
   '.big{font-size:30px;font-weight:700;line-height:1.2;}.big small{font-size:14px;font-weight:400;color:#4a5a7a;}' +
   '.row{display:flex;gap:24px;flex-wrap:wrap;}.muted{font-size:13px;color:#6a7690;margin:8px 0 0;}' +
   '.btn{display:block;text-align:center;background:#1b2a4a;color:#fff;text-decoration:none;border-radius:10px;padding:13px;margin-top:14px;font-weight:600;}' +
-  '.btn.off{background:#ece6d6;color:#4a5a7a;border:1px solid #d9d1bc;}.foot{font-size:13px;color:#6a7690;line-height:1.6;margin-top:22px;}' +
+  '.btn.off{background:#ece6d6;color:#4a5a7a;border:1px solid #d9d1bc;}.foot{font-size:13px;color:#6a7690;line-height:1.6;margin-top:22px;}.org{text-align:center;font-size:12px;color:#6a7690;letter-spacing:.3px;margin:26px 0 6px;}' +
   'p{font-size:16px;line-height:1.6;}';
 
 function page_(inner) {
   return '<!doctype html><html><head><meta charset="utf-8"><style>' + CSS_ + '</style></head><body>' +
-    '<div class="bar"></div><div class="wrap">' + inner + '</div><div class="bar"></div></body></html>';
+    '<div class="bar"></div><div class="wrap">' + inner + '<p class="org">' + ORG_NAME + '</p></div><div class="bar"></div></body></html>';
 }
 
 function renderDenied_() {
@@ -284,7 +286,7 @@ function renderMembers_() {
 // 관리자 전용: 명단(이름, 영문명, 교회 이메일) JSON을 Roster 탭에 저장한다. 데이터는 GitHub에 두지 않는다.
 function saveRoster(json) {
   var me = String(Session.getActiveUser().getEmail() || '').toLowerCase();
-  if (me !== CONTACT_EMAIL.toLowerCase()) throw new Error('권한이 없습니다');
+  if (me !== ADMIN_EMAIL.toLowerCase()) throw new Error('권한이 없습니다');
   var arr = JSON.parse(json);
   if (!Array.isArray(arr) || arr.length < 1 || arr.length > 500) throw new Error('명단 형식 오류');
   var rows = arr.map(function (r) {
@@ -304,7 +306,7 @@ function saveRoster(json) {
   return rows.length + ' members';
 }
 
-// 관리자 전용: 보고서 HTML을 시트(Report 탭)에 저장한다 (분기마다 갱신). 담당자(CONTACT_EMAIL) 외에는 거부.
+// 관리자 전용: 보고서 HTML을 시트(Report 탭)에 저장한다 (분기마다 갱신). 관리자(ADMIN_EMAIL) 외에는 거부.
 function renderUpload_() {
   return page_(
     '<h1>보고서 업로드<br><span>Upload report</span></h1>' +
@@ -336,7 +338,7 @@ function renderUpload_() {
 // 관리자 전용: 폼에 넣을 이미지(base64)를 FormImage 탭에 조각으로 저장한다.
 function saveMap(b64) {
   var me = String(Session.getActiveUser().getEmail() || '').toLowerCase();
-  if (me !== CONTACT_EMAIL.toLowerCase()) throw new Error('권한이 없습니다');
+  if (me !== ADMIN_EMAIL.toLowerCase()) throw new Error('권한이 없습니다');
   if (!b64 || b64.length < 1000 || b64.length > 400000) throw new Error('이미지 크기 오류');
   var ss = getSs_();
   if (!ss) throw new Error('setup을 먼저 실행하세요');
@@ -352,7 +354,7 @@ function saveMap(b64) {
 
 function saveReport(text) {
   var me = String(Session.getActiveUser().getEmail() || '').toLowerCase();
-  if (me !== CONTACT_EMAIL.toLowerCase()) throw new Error('권한이 없습니다');
+  if (me !== ADMIN_EMAIL.toLowerCase()) throw new Error('권한이 없습니다');
   if (!text || text.length < 1000 || text.toLowerCase().indexOf('<html') === -1) {
     throw new Error('올바른 HTML 파일이 아닙니다');
   }
