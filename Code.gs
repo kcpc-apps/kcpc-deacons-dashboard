@@ -197,19 +197,43 @@ function page_(inner, top) {
 function renderDenied_(email) {
   var c = esc_(CONTACT_EMAIL);
   var isKcpc = email && /@kcpc\.org$/i.test(email);
-  var head = isKcpc
-    ? '<h1>안수집사회 회원 전용 페이지입니다<br><span>This page is for Ordained Deacons members only</span></h1>' +
-      '<p>안수집사님인데 접속이 되지 않는다면 <b>' + c + '</b> 로 연락해 주세요.<br>' +
-      'If you are an Ordained Deacon and cannot access this page, please contact <b>' + c + '</b>.</p>'
-    : '<h1>kcpc.org 계정을 가진 안수집사만 보실 수 있습니다<br><span>Only ordained deacons with a kcpc.org account can view this page</span></h1>' +
-      '<p>교회 계정(kcpc.org)으로 로그인한 뒤 다시 접속해 주세요.<br>' +
-      'Please sign in with your church account (kcpc.org) and try again.</p>' +
-      '<p>문의 / Contact: <b>' + c + '</b></p>';
-  return page_(
-    head +
-    '<p class="foot">접속 시도는 기록됩니다.<br>Access attempts are logged.</p>');
-}
+  var appUrl = baseUrl_() || '';
+  var switchUrl = 'https://accounts.google.com/AccountChooser';
+  var hr = '<hr style="border:none;border-top:1px solid var(--line);margin:28px 0;">';
 
+  function acctBtns(ko) {
+    if (!appUrl) return '';
+    return ko
+      ? '<p><a class="btn" href="' + switchUrl + '">다른 계정으로 로그인</a>' +
+        '<a class="btn" href="' + esc_(appUrl) + '">다시 시도</a></p>' +
+        '<p class="sub">교회 계정으로 바꾼 뒤 이 페이지로 돌아와 ‘다시 시도’를 눌러주세요.</p>'
+      : '<p><a class="btn" href="' + switchUrl + '">Sign in with a different account</a>' +
+        '<a class="btn" href="' + esc_(appUrl) + '">Try again</a></p>' +
+        '<p class="sub">After switching to your church account, come back here and tap \u2018Try again\u2019.</p>';
+  }
+
+  var ko, en;
+  if (isKcpc) {
+    ko = '<h1>안수집사회 회원 전용 페이지입니다</h1>' +
+      '<p>안수집사님인데 접속이 되지 않는다면 <b>' + c + '</b> 로 연락해 주세요.</p>' +
+      '<p class="foot">접속 시도는 기록됩니다.</p>';
+    en = '<h1>This page is for Ordained Deacons members only</h1>' +
+      '<p>If you are an Ordained Deacon and cannot access this page, please contact <b>' + c + '</b>.</p>' +
+      '<p class="foot">Access attempts are logged.</p>';
+  } else {
+    ko = '<h1>kcpc.org 계정을 가진 안수집사만 보실 수 있습니다</h1>' +
+      '<p>교회 계정(kcpc.org)으로 로그인한 뒤 다시 접속해 주세요.</p>' +
+      acctBtns(true) +
+      '<p>문의: <b>' + c + '</b></p>' +
+      '<p class="foot">접속 시도는 기록됩니다.</p>';
+    en = '<h1>Only ordained deacons with a kcpc.org account can view this page</h1>' +
+      '<p>Please sign in with your church account (kcpc.org) and try again.</p>' +
+      acctBtns(false) +
+      '<p>Contact: <b>' + c + '</b></p>' +
+      '<p class="foot">Access attempts are logged.</p>';
+  }
+  return page_(ko + hr + en);
+}
 function renderHome_(email) {
   var d = readData_();
   var payBtn = d.pay_link_enabled
