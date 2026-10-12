@@ -141,7 +141,7 @@ function doGet(e) {
     return wrap_(renderUpload_());
   } else {
     writeLog_(email, 'ALLOWED');
-    out = wrap_(renderHome_(email));
+    out = wrap_(renderHome_(email)).setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
   }
   return out;
 }
