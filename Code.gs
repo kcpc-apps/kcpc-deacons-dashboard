@@ -228,7 +228,43 @@ function renderDenied_(email) {
       '<p class="foot">Access attempts are logged.</p>';
   }
   return page_(ko + hr + en + btns);
+}function renderHome_(email) {
+  var d = readData_();
+  var payBtn = d.pay_link_enabled
+    ? '<a class="btn" target="_blank" rel="noopener noreferrer" href="' + esc_(PAY_URL) + '">회비 납부하기 / Pay dues</a>'
+    : '<span class="btn off">납부 안내는 곧 열립니다 / Payment opens soon</span>';
+  var asOf = d.as_of ? ' · ' + esc_(d.as_of) + ' 기준 / as of ' + esc_(d.as_of) : '';
+  var base = baseUrl_();
+  var reportUrl = base ? base + '?page=report' : '?page=report';
+  return page_(
+    '<span class="eb">2026 ORDAINED DEACONS</span>' +
+    '<h1>안수집사회 대시보드<br><span>Ordained Deacons Dashboard</span></h1>' +
+    '<p class="sub">' + esc_(email) + '</p>' +
+
+    '<div class="card"><h2>FY2027 회비 현황 <span>/ FY2027 dues</span></h2>' +
+    '<div class="row"><div><div class="big">' + d.paid_count + '<small> 명 납부 / paid</small></div></div>' +
+    '<div><div class="big">' + money_(d.paid_total) + '<small> 총액 / total</small></div></div></div>' +
+    '<p class="muted">연회비 1인 $130 / $130 per person' + asOf + '</p>' + payBtn + '</div>' +
+
+    (d.signup_url && /^https:\/\//.test(d.signup_url)
+      ? '<div class="card"><h2>부흥회 봉사 신청 <span>/ Revival volunteers</span></h2>' +
+        '<p class="muted" style="margin:0 0 4px">10/15(목) ~ 10/17(토) 교통 봉사자 신청<br>Traffic volunteers, Oct 15 to 17</p>' +
+        '<div class="big" style="margin-top:8px">' + d.signup_count + '<small> 건 신청 / sign-ups</small></div>' +
+        '<a class="btn" target="_blank" rel="noopener noreferrer" href="' + esc_(d.signup_url) + '">봉사 신청하기 / Sign up</a></div>'
+      : '') +
+
+    '<div class="card"><h2>회계 보고서 <span>/ Financial report</span></h2>' +
+    '<p class="muted" style="margin:0 0 4px">FY2023 ~ FY2026 수입, 지출, 이월금<br>Income, expenses and balance, FY2023 to FY2026</p>' +
+    '<a class="btn" target="_top" href="' + esc_(reportUrl) + '">보고서 보기 / View report</a></div>' +
+
+    '<div class="card"><h2>회원 명단 <span>/ Members</span></h2>' +
+    '<p class="muted" style="margin:0 0 4px">안수집사회 회원 이름과 교회 이메일<br>Member names and church email</p>' +
+    '<a class="btn" target="_top" href="' + esc_(base ? base + '?page=members' : '?page=members') + '">명단 보기 / View members</a></div>' +
+
+    '<p class="foot">문의 / Contact: ' + esc_(CONTACT_EMAIL) + '<br>' +
+    '접속 기록(계정, 시각)이 남습니다. / Access is logged (account and time).</p>');
 }
+
 function renderMembers_() {
   var base = baseUrl_();
   var rows = [];
