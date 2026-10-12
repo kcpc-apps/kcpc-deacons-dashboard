@@ -198,21 +198,15 @@ function renderDenied_(email) {
   var c = esc_(CONTACT_EMAIL);
   var isKcpc = email && /@kcpc\.org$/i.test(email);
   var appUrl = baseUrl_() || '';
-  var switchUrl = 'https://accounts.google.com/AccountChooser';
   var hr = '<hr style="border:none;border-top:1px solid var(--line);margin:28px 0;">';
 
-  function acctBtns(ko) {
-    if (!appUrl) return '';
-    return ko
-      ? '<p><a class="btn" href="' + switchUrl + '">다른 계정으로 로그인</a>' +
-        '<a class="btn" href="' + esc_(appUrl) + '">다시 시도</a></p>' +
-        '<p class="sub">교회 계정으로 바꾼 뒤 이 페이지로 돌아와 ‘다시 시도’를 눌러주세요.</p>'
-      : '<p><a class="btn" href="' + switchUrl + '">Sign in with a different account</a>' +
-        '<a class="btn" href="' + esc_(appUrl) + '">Try again</a></p>' +
-        '<p class="sub">After switching to your church account, come back here and tap \u2018Try again\u2019.</p>';
+  var btns = '';
+  if (appUrl) {
+    btns = '<p><a class="btn" href="https://accounts.google.com/AccountChooser">Sign in with a different account</a>' +
+      '<a class="btn" href="' + esc_(appUrl) + '">Try again</a></p>';
   }
 
-  var ko, en;
+  var ko, en, mid;
   if (isKcpc) {
     ko = '<h1>안수집사회 회원 전용 페이지입니다</h1>' +
       '<p>안수집사님인데 접속이 되지 않는다면 <b>' + c + '</b> 로 연락해 주세요.</p>' +
@@ -220,21 +214,20 @@ function renderDenied_(email) {
     en = '<h1>This page is for Ordained Deacons members only</h1>' +
       '<p>If you are an Ordained Deacon and cannot access this page, please contact <b>' + c + '</b>.</p>' +
       '<p class="foot">Access attempts are logged.</p>';
+    mid = '';
   } else {
     ko = '<h1>kcpc.org 계정을 가진 안수집사만 보실 수 있습니다</h1>' +
       '<p>교회 계정(kcpc.org)으로 로그인한 뒤 다시 접속해 주세요.</p>' +
-      acctBtns(true) +
       '<p>문의: <b>' + c + '</b></p>' +
       '<p class="foot">접속 시도는 기록됩니다.</p>';
     en = '<h1>Only ordained deacons with a kcpc.org account can view this page</h1>' +
       '<p>Please sign in with your church account (kcpc.org) and try again.</p>' +
-      acctBtns(false) +
       '<p>Contact: <b>' + c + '</b></p>' +
       '<p class="foot">Access attempts are logged.</p>';
+    mid = btns;
   }
-  return page_(ko + hr + en);
-}
-function renderHome_(email) {
+  return page_(ko + mid + hr + en);
+}function renderHome_(email) {
   var d = readData_();
   var payBtn = d.pay_link_enabled
     ? '<a class="btn" target="_blank" rel="noopener noreferrer" href="' + esc_(PAY_URL) + '">회비 납부하기 / Pay dues</a>'
