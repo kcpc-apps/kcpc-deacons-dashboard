@@ -1,5 +1,6 @@
 /**
- * KCPC 안수집사회 대시보드 v0.2 (문지기 + 단계 A)
+ * KCPC 안수집사회 대시보드 v0.2 (문지기 + 단계 A) + kcpc.org 안내 문구 패치
+ * (원본에 허용 명단 외 계정의 안내 메시지를 추가한 최소 패치 — 로직 변경 없음)
  *
  * 배포: Web app / Execute as: Me / Who has access: Anyone within Korean Central Presbyterian Church
  * 방문자의 이메일 주소(1개)만 확인해 허용 명단과 대조하고 접속을 기록한다.
@@ -130,7 +131,7 @@ function doGet(e) {
   var out;
   if (status !== 'ALLOWED') {
     writeLog_(email, status);
-    out = wrap_(renderDenied_());
+    out = wrap_(renderDenied_(email));
   } else if (page === 'report') {
     writeLog_(email, 'REPORT_VIEW');
     return reportPage_();
@@ -193,12 +194,19 @@ function page_(inner, top) {
     (top || '') + '<div class="wrap">' + inner + '<p class="org">' + ORG_NAME + '</p></div></body></html>';
 }
 
-function renderDenied_() {
+function renderDenied_(email) {
   var c = esc_(CONTACT_EMAIL);
+  var isKcpc = email && /@kcpc\.org$/i.test(email);
+  var head = isKcpc
+    ? '<h1>안수집사회 회원 전용 페이지입니다<br><span>This page is for Ordained Deacons members only</span></h1>' +
+      '<p>안수집사님인데 접속이 되지 않는다면 <b>' + c + '</b> 로 연락해 주세요.<br>' +
+      'If you are an Ordained Deacon and cannot access this page, please contact <b>' + c + '</b>.</p>'
+    : '<h1>kcpc.org 계정을 가진 안수집사만 보실 수 있습니다<br><span>Only ordained deacons with a kcpc.org account can view this page</span></h1>' +
+      '<p>교회 계정(kcpc.org)으로 로그인한 뒤 다시 접속해 주세요.<br>' +
+      'Please sign in with your church account (kcpc.org) and try again.</p>' +
+      '<p>문의 / Contact: <b>' + c + '</b></p>';
   return page_(
-    '<h1>안수집사회 회원 전용 페이지입니다<br><span>This page is for Ordained Deacons members only</span></h1>' +
-    '<p>안수집사님인데 접속이 되지 않는다면 <b>' + c + '</b> 로 연락해 주세요.<br>' +
-    'If you are an Ordained Deacon and cannot access this page, please contact <b>' + c + '</b>.</p>' +
+    head +
     '<p class="foot">접속 시도는 기록됩니다.<br>Access attempts are logged.</p>');
 }
 
