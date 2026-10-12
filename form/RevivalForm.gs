@@ -97,7 +97,7 @@ function notify_(resp, total) {
     if (ir.getItem().getType() === FormApp.ItemType.CHECKBOX_GRID) {
       ROWS.forEach(function (d, i) {
         var picked = a && a[i] ? [].concat(a[i]) : [];
-        lines.push(d + ': ' + (picked.map(function (c) { return SHORT[COLS.indexOf(c)]; }).join(', ') || '-'));
+        lines.push(d + ': ' + (picked.map(function (c) { return (SHORT[COLS.indexOf(c)] || '불가'); }).join(', ') || '-'));
       });
     } else {
       lines.push(title + ': ' + a);
@@ -105,8 +105,8 @@ function notify_(resp, total) {
   });
   var ss = SpreadsheetApp.openById(props_().getProperty('SS_ID'));
   MailApp.sendEmail({
-    to: RECIPIENTS.join(','),
-    subject: '[부흥회 교통 봉사] 새 신청 (총 ' + total + '건)',
+    to: (props_().getProperty('TEST_MODE') === '1' ? ['youngmin.ma@kcpc.org'] : RECIPIENTS).join(','),
+    subject: (props_().getProperty('TEST_MODE') === '1' ? '[TEST] ' : '') + '[부흥회 교통 봉사] 새 신청 (총 ' + total + '건)',
     body: lines.join('\n') + '\n\n총 신청 건수 / Total sign-ups: ' + total + '\n응답 시트 / Responses: ' + ss.getUrl()
   });
 }
@@ -224,4 +224,31 @@ function addGuideImage() {
   img.setImage(Utilities.newBlob(Utilities.base64Decode(GUIDE_B64), 'image/png', 'guide.png'));
   img.setHelpText('guide-card');
   if (mapIdx >= 0) form.moveItem(img.getIndex(), mapIdx + 1);
+}
+
+var NA = '불가 / Not available';
+
+// 날짜마다 한 칸 이상 필수(불가 열 포함), 설명 정리, 테스트 모드(메일은 youngmin만) 켜기.
+function finalize() {
+  var form = FormApp.openById(props_().getProperty('FORM_ID'));
+  form.setDescription('부흥회 기간(10/15 목 ~ 10/17 토) 교통 안내 봉사자를 모집합니다. 가능한 시간대를 모두 선택해 주세요. 인원 제한은 없습니다.\n' +
+    'We are recruiting traffic volunteers for the revival (Oct 15 to 17). Please check every slot you can cover. There is no cap.\n\n' +
+    '문의 / Contact: 최혜웅 (dave.choi@kcpc.org)');
+  form.getItems(FormApp.ItemType.CHECKBOX_GRID).forEach(function (it) {
+    var g = it.asCheckboxGridItem();
+    g.setColumns(COLS.concat([NA]));
+    g.setRequired(true);
+    g.setTitle('날짜마다 한 칸 이상 체크해 주세요. 불가하면 맨 오른쪽 "불가"를 체크해 주세요 / Check at least one box for each date. If you cannot serve, check "Not available"');
+    g.setHelpText('A, B는 횡단보도, C는 Route 29 보행 신호 버튼입니다. 지도의 A, B, C와 같습니다. / A and B are crosswalks, C is the Route 29 walk signal button, as marked on the map.');
+  });
+  props_().setProperty('TEST_MODE', '1');
+}
+
+// 테스트 응답 삭제 + 테스트 모드 해제 + 집계/대시보드 0으로 복구.
+function cleanupTest() {
+  var form = FormApp.openById(props_().getProperty('FORM_ID'));
+  form.deleteAllResponses();
+  props_().setProperty('TEST_MODE', '0');
+  var total = refresh_(form);
+  syncDashboard_(form.getPublishedUrl(), total);
 }
