@@ -78,14 +78,7 @@ function refresh_(form) {
       }
     });
   });
-  var lines = ROWS.map(function (d, i) {
-    return d + ':  ' + SHORT.map(function (s, j) { return s + ' ' + n[i][j] + '명'; }).join('  |  ');
-  });
-  form.getItems(FormApp.ItemType.SECTION_HEADER).forEach(function (it) {
-    if (it.getTitle() === STATUS_TITLE) {
-      it.asSectionHeaderItem().setHelpText(lines.join('\n') + '\n(A/B/C 전 = 예배 전, 후 = 예배 후)');
-    }
-  });
+  setStatusImage_(form, n);
   var rows = [['날짜 / Date'].concat(COLS)];
   ROWS.forEach(function (d, i) { rows.push([d].concat(n[i])); });
   var ss = SpreadsheetApp.openById(props_().getProperty('SS_ID'));
@@ -130,4 +123,36 @@ function syncDashboard_(url, count) {
   }
   put('signup_url', url);
   put('signup_count', count);
+}
+
+// 현황 표 이미지 (Charts 서비스 표 차트). 제출 때마다 다시 그린다.
+function tableBlob_(n) {
+  var dt = Charts.newDataTable().addColumn(Charts.ColumnType.STRING, '날짜');
+  var heads = ['A 교회 앞 전', 'B 주차장E 전', 'C 보행신호 후', 'A 교회 앞 후', 'B 주차장E 후'];
+  heads.forEach(function (h) { dt.addColumn(Charts.ColumnType.NUMBER, h); });
+  ROWS.forEach(function (d, i) { dt.addRow([d.split(' ')[0]].concat(n[i])); });
+  var chart = Charts.newTableChart().setDataTable(dt.build()).setDimensions(560, 120).build();
+  return chart.getAs('image/png').setName('status.png');
+}
+
+function setStatusImage_(form, n) {
+  var blob = tableBlob_(n);
+  var items = form.getItems(FormApp.ItemType.IMAGE);
+  for (var i = 0; i < items.length; i++) {
+    if (items[i].getTitle() === STATUS_TITLE) { items[i].asImageItem().setImage(blob); return; }
+  }
+}
+
+// 글자형 현황 문구를 표 이미지 문항으로 교체 (한 번만 실행).
+function convertStatus() {
+  var form = FormApp.openById(props_().getProperty('FORM_ID'));
+  var idx = -1;
+  form.getItems(FormApp.ItemType.SECTION_HEADER).forEach(function (it) {
+    if (it.getTitle() === STATUS_TITLE) { idx = it.getIndex(); form.deleteItem(it); }
+  });
+  var img = form.addImageItem();
+  img.setTitle(STATUS_TITLE);
+  img.setImage(tableBlob_(ROWS.map(function () { return COLS.map(function () { return 0; }); })));
+  if (idx >= 0) form.moveItem(img.getIndex(), idx);
+  refresh_(form);
 }
