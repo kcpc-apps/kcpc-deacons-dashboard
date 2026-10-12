@@ -10,14 +10,8 @@ var RECIPIENTS = [
   'seth.hammontree@kcpc.org', 'mark.kim@kcpc.org'
 ];
 var ROWS = ['10/15(목) Thu', '10/16(금) Fri', '10/17(토) Sat'];
-var COLS = [
-  'A 교회 앞 횡단보도, 예배 전 6:20-7:00 PM / Church crosswalk, before service',
-  'B 주차장 E 횡단보도, 예배 전 6:20-7:00 PM / Lot E crosswalk, before service',
-  'C Route 29 보행 신호, 예배 후 / Route 29 walk signal, after service',
-  'A 교회 앞 횡단보도, 예배 후 차량이 한산해질 때까지 / Church crosswalk, after service',
-  'B 주차장 E 횡단보도, 예배 후 차량이 한산해질 때까지 / Lot E crosswalk, after service'
-];
-var SHORT = ['A 전', 'B 전', 'C 후', 'A 후', 'B 후'];
+var COLS = ['A', 'B', 'C'];
+var SHORT = ['A', 'B', 'C'];
 var GRID_TITLE = '봉사 가능 시간대: 가능한 칸을 모두 체크해 주세요 / Check every slot you can cover';
 var STATUS_TITLE = '현재 신청 현황 / Current sign-ups';
 
@@ -128,10 +122,10 @@ function syncDashboard_(url, count) {
 // 현황 표 이미지 (Charts 서비스 표 차트). 제출 때마다 다시 그린다.
 function tableBlob_(n) {
   var dt = Charts.newDataTable().addColumn(Charts.ColumnType.STRING, '날짜');
-  var heads = ['A 교회 앞 전', 'B 주차장E 전', 'C 보행신호 후', 'A 교회 앞 후', 'B 주차장E 후'];
+  var heads = ['A', 'B', 'C'];
   heads.forEach(function (h) { dt.addColumn(Charts.ColumnType.NUMBER, h); });
   ROWS.forEach(function (d, i) { dt.addRow([d.split(' ')[0]].concat(n[i])); });
-  var chart = Charts.newTableChart().setDataTable(dt.build()).setDimensions(560, 120).build();
+  var chart = Charts.newTableChart().setDataTable(dt.build()).setDimensions(360, 120).build();
   return chart.getAs('image/png').setName('status.png');
 }
 
@@ -226,7 +220,7 @@ function addGuideImage() {
   if (mapIdx >= 0) form.moveItem(img.getIndex(), mapIdx + 1);
 }
 
-var NA = '불가 / Not available';
+var NA = '불가 / No';
 
 // 날짜마다 한 칸 이상 필수(불가 열 포함), 설명 정리, 테스트 모드(메일은 youngmin만) 켜기.
 function finalize() {
@@ -251,4 +245,25 @@ function cleanupTest() {
   props_().setProperty('TEST_MODE', '0');
   var total = refresh_(form);
   syncDashboard_(form.getPublishedUrl(), total);
+}
+
+// 선택지를 지도의 A, B, C로 단순화하고 응답 시트에서 빈 열을 지운다 (실행 완료).
+function simplify() {
+  var form = FormApp.openById(props_().getProperty('FORM_ID'));
+  form.getItems(FormApp.ItemType.CHECKBOX_GRID).forEach(function (it) {
+    var g = it.asCheckboxGridItem();
+    g.setColumns(COLS.concat([NA]));
+    g.setRequired(true);
+    g.setTitle('날짜별 봉사 위치 (지도의 A, B, C) / Position for each date (A, B, C on the map)');
+    g.setHelpText('가능한 위치를 모두 체크하고, 못 하는 날은 "불가"를 체크해 주세요. A, B는 예배 전과 후, C는 예배 후입니다. / Check every position you can cover, or "No" if you cannot. A and B: before and after service. C: after service.');
+  });
+  var ss = SpreadsheetApp.openById(props_().getProperty('SS_ID'));
+  var sh = ss.getSheetByName('Form Responses 1');
+  for (var c = sh.getLastColumn(); c >= 1; c--) {
+    var h = String(sh.getRange(1, c).getValue());
+    if (h.indexOf('Available slots') >= 0 || h.indexOf('Check every slot') >= 0) sh.deleteColumn(c);
+  }
+  var blank = ss.getSheetByName('Sheet1');
+  if (blank && blank.getLastRow() === 0 && ss.getSheets().length > 1) ss.deleteSheet(blank);
+  refresh_(form);
 }
