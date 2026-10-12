@@ -203,3 +203,25 @@ function addGuide() {
   g.setHelpText(MAP_HELP);
   if (mapIdx >= 0) form.moveItem(g.getIndex(), mapIdx + 1);
 }
+
+// 위치별 안내 카드 이미지. 라이브 프로젝트에는 PNG(1200x870, 크림 배경 + 네이비, A/B 노랑, C 빨강 배지)를
+// base64 문자열 GUIDE_B64로 넣어 두었고, 이 저장소 사본에서는 용량 때문에 문자열을 생략했다.
+// 반복 실행 안전: 기존 카드(도움말 'guide-card')를 지우고 지도 바로 아래에 다시 넣는다.
+function addGuideImage() {
+  var form = FormApp.openById(props_().getProperty('FORM_ID'));
+  var T = '위치별 안내 / Location guide';
+  form.getItems(FormApp.ItemType.SECTION_HEADER).forEach(function (it) {
+    if (it.getTitle() === T) form.deleteItem(it);
+  });
+  form.getItems(FormApp.ItemType.IMAGE).forEach(function (it) {
+    if (it.asImageItem().getHelpText() === 'guide-card') form.deleteItem(it);
+  });
+  var mapIdx = -1;
+  form.getItems(FormApp.ItemType.IMAGE).forEach(function (it) {
+    if (it.getTitle() !== STATUS_TITLE && it.asImageItem().getHelpText() !== 'guide-card') mapIdx = it.getIndex();
+  });
+  var img = form.addImageItem();
+  img.setImage(Utilities.newBlob(Utilities.base64Decode(GUIDE_B64), 'image/png', 'guide.png'));
+  img.setHelpText('guide-card');
+  if (mapIdx >= 0) form.moveItem(img.getIndex(), mapIdx + 1);
+}
