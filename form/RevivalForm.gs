@@ -24,7 +24,7 @@ var STATUS_TITLE = '현재 신청 현황 / Current sign-ups';
 function props_() { return PropertiesService.getScriptProperties(); }
 
 // 기존 체크박스 3개를 지우고 격자 문항 + 현황 문구로 바꾼다. 한 번만 실행.
-function convertToGrid() {
+function convertToGrid_DONE_() {
   var form = FormApp.openById(props_().getProperty('FORM_ID'));
   form.getItems(FormApp.ItemType.CHECKBOX).forEach(function (it) { form.deleteItem(it); });
   var st = form.addSectionHeaderItem();
@@ -144,7 +144,7 @@ function setStatusImage_(form, n) {
 }
 
 // 글자형 현황 문구를 표 이미지 문항으로 교체 (한 번만 실행).
-function convertStatus() {
+function convertStatus_DONE_() {
   var form = FormApp.openById(props_().getProperty('FORM_ID'));
   var idx = -1;
   form.getItems(FormApp.ItemType.SECTION_HEADER).forEach(function (it) {
@@ -155,4 +155,51 @@ function convertStatus() {
   img.setImage(tableBlob_(ROWS.map(function () { return COLS.map(function () { return 0; }); })));
   if (idx >= 0) form.moveItem(img.getIndex(), idx);
   refresh_(form);
+}
+
+// A/B/C 상세 안내 문구
+var MAP_HELP = 'A 교회 앞 횡단보도 / Church crosswalk (노란 조끼 / yellow vest)\n' +
+  '  예배 전 6:20-7:00 PM, 예배 후 차량이 한산해질 때까지\n' +
+  'B 주차장 E 횡단보도 / Lot E crosswalk (노란 조끼 / yellow vest)\n' +
+  '  예배 전 6:20-7:00 PM, 예배 후 차량이 한산해질 때까지\n' +
+  'C Route 29 보행 신호 버튼 / Route 29 walk signal button (빨간 조끼 / red vest)\n' +
+  '  예배 후 (After service)';
+
+// 체크 격자를 필수 해제(한 칸만 해도 제출 가능)하고 제목을 바꾼다.
+function updateInfo() {
+  var form = FormApp.openById(props_().getProperty('FORM_ID'));
+  form.getItems(FormApp.ItemType.CHECKBOX_GRID).forEach(function (it) {
+    var g = it.asCheckboxGridItem();
+    g.setRequired(false);
+    g.setTitle('봉사 가능한 칸을 체크해 주세요 (한 칸만 해도 됩니다) / Check the slots you can cover (one is enough)');
+    g.setHelpText('A, B는 횡단보도, C는 Route 29 보행 신호 버튼입니다. 지도의 A, B, C와 같습니다.');
+  });
+}
+
+// 중복 항목 정리 (convertToGrid를 실수로 다시 실행했을 때 사용). 반복 실행 안전.
+function repair() {
+  var form = FormApp.openById(props_().getProperty('FORM_ID'));
+  form.getItems(FormApp.ItemType.SECTION_HEADER).forEach(function (it) {
+    if (it.getTitle() === STATUS_TITLE) form.deleteItem(it);
+  });
+  var grids = form.getItems(FormApp.ItemType.CHECKBOX_GRID);
+  for (var i = 1; i < grids.length; i++) form.deleteItem(grids[i]);
+  updateInfo();
+}
+
+// 지도 바로 아래에 위치별 안내 블록을 넣는다. 반복 실행 안전.
+function addGuide() {
+  var form = FormApp.openById(props_().getProperty('FORM_ID'));
+  var T = '위치별 안내 / Location guide';
+  form.getItems(FormApp.ItemType.SECTION_HEADER).forEach(function (it) {
+    if (it.getTitle() === T) form.deleteItem(it);
+  });
+  var mapIdx = -1;
+  form.getItems(FormApp.ItemType.IMAGE).forEach(function (it) {
+    if (it.getTitle() !== STATUS_TITLE) { it.asImageItem().setHelpText(''); mapIdx = it.getIndex(); }
+  });
+  var g = form.addSectionHeaderItem();
+  g.setTitle(T);
+  g.setHelpText(MAP_HELP);
+  if (mapIdx >= 0) form.moveItem(g.getIndex(), mapIdx + 1);
 }
