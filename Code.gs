@@ -236,7 +236,7 @@ function renderDenied_(email) {
   var base = baseUrl_();
   var reportUrl = base ? base + '?page=report' : '?page=report';
   return page_(
-    '<span class="eb">2026 ORDAINED DEACONS</span>' +
+    '<span class="eb">FY2027 ORDAINED DEACONS</span>' +
     '<h1>안수집사회 대시보드<br><span>Ordained Deacons Dashboard</span></h1>' +
     '<p class="sub">' + esc_(email) + '</p>' +
 
