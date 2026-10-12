@@ -69,7 +69,7 @@ function readAllowlist_() {
 }
 
 function readData_() {
-  var out = { target: 94, paid_count: 0, paid_total: 0, as_of: '', pay_link_enabled: false };
+  var out = { target: 94, paid_count: 0, paid_total: 0, as_of: '', pay_link_enabled: false, signup_url: '', signup_count: 0 };
   try {
     var ss = getSs_();
     var sh = ss && ss.getSheetByName('Data');
@@ -80,7 +80,9 @@ function readData_() {
         out.as_of = (v instanceof Date) ? Utilities.formatDate(v, TIMEZONE, 'yyyy-MM-dd') : String(v);
       } else if (k === 'pay_link_enabled') {
         out.pay_link_enabled = String(v).toLowerCase() === 'true';
-      } else if (k === 'target' || k === 'paid_count' || k === 'paid_total') {
+      } else if (k === 'signup_url') {
+        out.signup_url = String(v).trim();
+      } else if (k === 'target' || k === 'paid_count' || k === 'paid_total' || k === 'signup_count') {
         out[k] = Number(v) || 0;
       }
     });
@@ -206,6 +208,13 @@ function renderHome_(email) {
     '<div><div class="big">' + money_(d.paid_total) + '<small> 총액 / total</small></div></div></div>' +
     '<p class="muted">연회비 1인 $130 / $130 per person' + asOf + '</p>' + payBtn + '</div>' +
 
+    (d.signup_url && /^https:\/\//.test(d.signup_url)
+      ? '<div class="card"><h2>부흥회 봉사 신청 <span>/ Revival volunteers</span></h2>' +
+        '<p class="muted" style="margin:0 0 4px">10/15(목) ~ 10/17(토) 교통 봉사자 신청<br>Traffic volunteers, Oct 15 to 17</p>' +
+        '<div class="big" style="margin-top:8px">' + d.signup_count + '<small> 건 신청 / sign-ups</small></div>' +
+        '<a class="btn" target="_blank" rel="noopener noreferrer" href="' + esc_(d.signup_url) + '">봉사 신청하기 / Sign up</a></div>'
+      : '') +
+
     '<div class="card"><h2>회계 보고서 <span>/ Financial report</span></h2>' +
     '<p class="muted" style="margin:0 0 4px">FY2023 ~ FY2026 수입, 지출, 이월금<br>Income, expenses and balance, FY2023 to FY2026</p>' +
     '<a class="btn" target="_top" href="' + esc_(reportUrl) + '">보고서 보기 / View report</a></div>' +
@@ -311,7 +320,10 @@ function renderUpload_() {
     'google.script.run.withSuccessHandler(function(x){m.textContent="완료: "+x;})' +
     '.withFailureHandler(function(e){m.textContent="오류: "+e.message;}).saveReport(r.result);};' +
     'r.readAsText(f,"UTF-8");};' +
-    'window.addEventListener("message",function(ev){if(typeof ev.data==="string"&&ev.data.indexOf("KCPCROSTER:")===0){' +
+    'window.addEventListener("message",function(ev){if(typeof ev.data==="string"&&ev.data.indexOf("KCPCMAP:")===0){' +
+    'google.script.run.withSuccessHandler(function(x){document.getElementById("m").textContent="완료: "+x;})' +
+    '.withFailureHandler(function(e){document.getElementById("m").textContent="오류: "+e.message;}).saveMap(ev.data.slice(8));return;}' +
+    'if(typeof ev.data==="string"&&ev.data.indexOf("KCPCROSTER:")===0){' +
     'google.script.run.withSuccessHandler(function(x){document.getElementById("m").textContent="완료: "+x;})' +
     '.withFailureHandler(function(e){document.getElementById("m").textContent="오류: "+e.message;}).saveRoster(ev.data.slice(11));return;}' +
     'if(typeof ev.data==="string"&&ev.data.indexOf("KCPCREPORT:")===0){' +
@@ -319,6 +331,23 @@ function renderUpload_() {
     'google.script.run.withSuccessHandler(function(x){m.textContent="완료: "+x;parent.postMessage("KCPCDONE:"+x,"*");})' +
     '.withFailureHandler(function(e){m.textContent="오류: "+e.message;parent.postMessage("KCPCERR:"+e.message,"*");}).saveReport(ev.data.slice(11));}});' +
     '</script>');
+}
+
+// 관리자 전용: 폼에 넣을 이미지(base64)를 FormImage 탭에 조각으로 저장한다.
+function saveMap(b64) {
+  var me = String(Session.getActiveUser().getEmail() || '').toLowerCase();
+  if (me !== CONTACT_EMAIL.toLowerCase()) throw new Error('권한이 없습니다');
+  if (!b64 || b64.length < 1000 || b64.length > 400000) throw new Error('이미지 크기 오류');
+  var ss = getSs_();
+  if (!ss) throw new Error('setup을 먼저 실행하세요');
+  var sh = ss.getSheetByName('FormImage') || ss.insertSheet('FormImage');
+  var rows = [];
+  for (var p = 0; p < b64.length; p += REPORT_CHUNK) rows.push(['~' + b64.substr(p, REPORT_CHUNK)]);
+  sh.clear();
+  sh.getRange(1, 1, rows.length, 1).setNumberFormat('@').setValues(rows);
+  SpreadsheetApp.flush();
+  writeLog_(me, 'IMAGE_UPLOAD');
+  return rows.length + ' chunks, ' + b64.length + ' chars';
 }
 
 function saveReport(text) {
