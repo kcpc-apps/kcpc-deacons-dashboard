@@ -201,12 +201,11 @@ function renderDenied_(email) {
 
   var btns = '';
   if (!isKcpc) {
-    btns = '<p><a class="btn" href="https://myaccount.google.com/">Switch Google account</a>' +
+    btns = '<p><a class="btn" target="_blank" rel="noopener noreferrer" href="https://myaccount.google.com/">Switch Google account</a>' +
       '<a class="btn" href="">Try again</a></p>' +
       '<p class="sub">1. Tap \u2018Switch Google account\u2019 and change to your church (kcpc.org) account.<br>' +
       '2. Come back here and tap \u2018Try again\u2019.</p>';
   }
-
   var ko, en;
   if (isKcpc) {
     ko = '<h1>안수집사회 회원 전용 페이지입니다</h1>' +
