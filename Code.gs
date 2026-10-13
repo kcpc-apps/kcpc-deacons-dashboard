@@ -436,7 +436,7 @@ function saveReport(text) {
   }
   var ss = getSs_();
   if (!ss) throw new Error('setup을 먼저 실행하세요');
-  var sh = ss.getSheetByName('Report') || ss.insertSheet('Report');
+  var sh = reportSheet_(ss, true);
   var rows = [];
   for (var p = 0; p < text.length; p += REPORT_CHUNK) {
     rows.push(['~' + text.substr(p, REPORT_CHUNK)]); // 앞의 ~는 수식 오인 방지용
@@ -487,9 +487,15 @@ function renderOfficers_(email) {
   return page_(inner, backBar_(base));
 }
 
+function reportSheet_(ss, create) {
+  var sh = ss.getSheetByName('Finance Report') || ss.getSheetByName('Report');
+  if (!sh && create) sh = ss.insertSheet('Finance Report');
+  return sh;
+}
+
 function loadReport_() {
   var ss = getSs_();
-  var sh = ss && ss.getSheetByName('Report');
+  var sh = ss && reportSheet_(ss, false);
   if (!sh || sh.getLastRow() < 1) return '';
   return sh.getRange(1, 1, sh.getLastRow(), 1).getValues()
     .map(function (r) { return String(r[0]).slice(1); }).join('');
