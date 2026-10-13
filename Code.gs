@@ -366,28 +366,6 @@ function renderUpload_() {
     'var m=document.getElementById("m");m.textContent="업로드 중...";' +
     'google.script.run.withSuccessHandler(function(x){m.textContent="완료: "+x;parent.postMessage("KCPCDONE:"+x,"*");})' +
     '.withFailureHandler(function(e){m.textContent="오류: "+e.message;parent.postMessage("KCPCERR:"+e.message,"*");}).saveReport(ev.data.slice(11));}});' +
-    '</script>' +
-    '<hr style="border:none;border-top:1px solid #ddd;margin:26px 0">' +
-    '<h1>임원 데이터<br><span>Officers data (CSV)</span></h1>' +
-    '<p>임원 표 CSV 내용을 붙여넣고 저장하세요. "임원" 탭에 통째로 교체 저장됩니다.<br>Paste the officers CSV. It replaces the Officers tab.</p>' +
-    '<p><textarea id="ocsv" rows="8" style="width:100%;box-sizing:border-box;font-size:13px"></textarea></p>' +
-    '<p><button id="ob" style="padding:10px 16px;font-size:16px">임원 저장 / Save officers</button></p>' +
-    '<p id="om" class="muted"></p>' +
-    '<hr style="border:none;border-top:1px solid #ddd;margin:26px 0">' +
-    '<h1>행사 데이터<br><span>Events data (CSV)</span></h1>' +
-    '<p>행사 표 CSV 내용을 붙여넣고 저장하세요. "행사" 탭에 통째로 교체 저장됩니다.<br>Paste the events CSV. It replaces the Events tab.</p>' +
-    '<p><textarea id="ecsv" rows="8" style="width:100%;box-sizing:border-box;font-size:13px"></textarea></p>' +
-    '<p><button id="eb" style="padding:10px 16px;font-size:16px">행사 저장 / Save events</button></p>' +
-    '<p id="em" class="muted"></p>' +
-    '<script>' +
-    'function bindSave_(btnId, taId, msgId, fnName){document.getElementById(btnId).onclick=function(){' +
-    'var m=document.getElementById(msgId);var v=document.getElementById(taId).value;' +
-    'if(!v.trim()){m.textContent="내용이 비어 있습니다";return;}' +
-    'm.textContent="저장 중...";' +
-    'google.script.run.withSuccessHandler(function(x){m.textContent="완료: "+x;})' +
-    '.withFailureHandler(function(e){m.textContent="오류: "+e.message;})[fnName](v);};}' +
-    'bindSave_("ob","ocsv","om","saveOfficersCsv");' +
-    'bindSave_("eb","ecsv","em","saveEventsCsv");' +
     '</script>');
 }
 
@@ -427,52 +405,6 @@ function saveReport(text) {
   writeLog_(me, 'REPORT_UPLOAD');
   return rows.length + ' chunks, ' + text.length + ' chars';
 }
-
-// 관리자 전용: 붙여넣은 CSV를 지정 탭에 통째로 교체 저장한다 (임원/행사 표 갱신용).
-function parseCsv_(text) {
-  var rows = [], row = [], cur = '', inQ = false;
-  text = String(text).replace(/^\ufeff/, '');
-  for (var i = 0; i < text.length; i++) {
-    var ch = text.charAt(i);
-    if (inQ) {
-      if (ch === '"') {
-        if (text.charAt(i + 1) === '"') { cur += '"'; i++; } else { inQ = false; }
-      } else { cur += ch; }
-    } else if (ch === '"') { inQ = true; }
-    else if (ch === ',') { row.push(cur); cur = ''; }
-    else if (ch === '\n') { row.push(cur); rows.push(row); row = []; cur = ''; }
-    else if (ch !== '\r') { cur += ch; }
-  }
-  if (cur !== '' || row.length) { row.push(cur); rows.push(row); }
-  return rows.filter(function (r) { return r.join('').trim() !== ''; });
-}
-
-function saveCsvToTab_(tabName, text, logTag) {
-  var me = String(Session.getActiveUser().getEmail() || '').toLowerCase();
-  if (me !== ADMIN_EMAIL.toLowerCase()) throw new Error('권한이 없습니다');
-  if (!text || text.length < 10 || text.length > 900000) throw new Error('데이터 크기 오류');
-  var rows = parseCsv_(text);
-  if (rows.length < 1 || rows.length > 2000) throw new Error('행 수 오류: ' + rows.length);
-  var width = rows[0].length;
-  if (width < 2 || width > 20) throw new Error('열 수 오류: ' + width);
-  rows = rows.map(function (r) {
-    while (r.length < width) r.push('');
-    return r.slice(0, width);
-  });
-  var ss = getSs_();
-  if (!ss) throw new Error('setup을 먼저 실행하세요');
-  var sh = ss.getSheetByName(tabName) || ss.insertSheet(tabName);
-  sh.clear();
-  sh.getRange(1, 1, rows.length, width).setNumberFormat('@').setValues(rows);
-  sh.getRange(1, 1, 1, width).setFontWeight('bold');
-  sh.setFrozenRows(1);
-  SpreadsheetApp.flush();
-  writeLog_(me, logTag);
-  return tabName + ' 탭에 ' + (rows.length - 1) + '행 저장 (머리글 제외)';
-}
-
-function saveOfficersCsv(text) { return saveCsvToTab_('임원', text, 'OFFICERS_UPLOAD'); }
-function saveEventsCsv(text) { return saveCsvToTab_('행사', text, 'EVENTS_UPLOAD'); }
 
 function loadReport_() {
   var ss = getSs_();
