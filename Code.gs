@@ -287,14 +287,32 @@ function renderMembers_() {
   }
   rows = rows.filter(function (r) { return String(r[0]).trim(); });
   rows.sort(function (x, y) { return String(x[0]).localeCompare(String(y[0]), 'ko'); });
+  var info = {};
+  try {
+    var ish = ss && ss.getSheetByName('회원정보');
+    if (ish && ish.getLastRow() >= 2) {
+      var iv = ish.getRange(2, 1, ish.getLastRow() - 1, 4).getValues();
+      iv.forEach(function (r) {
+        var key = String(r[0] || '').trim().replace(/\d+$/, '');
+        if (key) info[key] = { em: String(r[1] || '').trim(), ph: String(r[2] || '').trim(), img: String(r[3] || '').replace(/\s+/g, '') };
+      });
+    }
+  } catch (err) { console.error('member info failed: ' + err); }
   var td = 'padding:9px 6px;border-bottom:1px solid #e3dccb';
   var body = rows.map(function (r) {
     var ko = String(r[0]).trim(), en = String(r[1] || '').trim(), mail = String(r[2] || '').trim();
-    var cell = mail
-      ? '<a href="mailto:' + esc_(mail) + '" target="_top" style="color:#1b2a4a">' + esc_(mail) + '</a>'
+    var inf = info[ko.replace(/\d+$/, '')] || {};
+    var em = inf.em || mail;
+    var cell = em
+      ? '<a href="mailto:' + esc_(em) + '" target="_top" style="color:#1b2a4a">' + esc_(em) + '</a>'
       : '<span class="muted">개인 메일 사용 / Uses personal email</span>';
-    var q = (ko + ' ' + en + ' ' + mail).toLowerCase();
+    if (inf.ph) cell += '<br><span style="font-size:13px;color:#5B6B85;">' + esc_(inf.ph) + '</span>';
+    var photo = inf.img
+      ? '<img src="data:image/jpeg;base64,' + inf.img + '" alt="" style="width:48px;height:48px;border-radius:50%;object-fit:cover;">'
+      : '';
+    var q = (ko + ' ' + en + ' ' + em + ' ' + (inf.ph || '')).toLowerCase();
     return '<tr data-ko="' + esc_(ko) + '" data-en="' + esc_(en.toLowerCase()) + '" data-q="' + esc_(q) + '">' +
+      '<td style="' + td + ';width:60px;text-align:center">' + photo + '</td>' +
       '<td style="' + td + '"><b>' + esc_(ko) + '</b>' +
       (en ? '<br><span class="en">' + esc_(en) + '</span>' : '') + '</td>' +
       '<td style="' + td + ';font-size:14px;word-break:break-all">' + cell + '</td></tr>';
@@ -322,6 +340,7 @@ function renderMembers_() {
         '<button class="sb" id="se" type="button">ABC순 / English</button></p>' +
         '<div class="card" style="padding:8px 12px"><table style="width:100%;border-collapse:collapse"><tbody id="tb">' + body + '</tbody></table></div>' + script
       : '<p>명단이 아직 준비되지 않았습니다.<br>The member list is not available yet.</p>') +
+    '<p style="font-size:11px;color:var(--mut);text-align:center;margin-top:14px;">사진은 파일이 아니라 스프레드시트 안의 데이터로 저장돼, 교회 계정으로 로그인한 안수집사회 회원만 볼 수 있고, 주소만 알아서는 못 봅니다. 저장 정보는 이름·연락처·사진뿐이라 민감 정보가 없습니다.</p>' +
     '<p class="foot">문의 / Contact: ' + esc_(CONTACT_EMAIL) + '<br>접속 기록(계정, 시각)이 남습니다. / Access is logged.</p>';
   return page_(inner, backBar_(base));
 }
