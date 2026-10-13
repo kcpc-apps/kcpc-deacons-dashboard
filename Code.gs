@@ -134,7 +134,7 @@ function doGet(e) {
     out = wrap_(renderDenied_(email));
   } else if (page === 'report' || page === 'financial-report') {
     writeLog_(email, 'REPORT_VIEW');
-    return reportPage_();
+    return reportPage_(!!(e && e.parameter && e.parameter.from === 'dashboard'));
   } else if (page === 'members') {
     writeLog_(email, 'MEMBERS_VIEW');
     return wrap_(renderMembers_());
@@ -237,7 +237,7 @@ function renderDenied_(email) {
     : '<span class="btn off">납부 안내는 곧 열립니다 / Payment opens soon</span>';
   var asOf = d.as_of ? ' · ' + esc_(d.as_of) + ' 기준 / as of ' + esc_(d.as_of) : '';
   var base = baseUrl_();
-  var reportUrl = base ? base + '?page=financial-report' : '?page=financial-report';
+  var reportUrl = base ? base + '?page=financial-report&from=dashboard' : '?page=financial-report&from=dashboard';
   var officersCard =
     '<div class="card"><h2>현재 임원 <span>/ Current Officers</span></h2>' +
     '<p class="muted" style="margin:0 0 4px">FY2027 임원 소개<br>Meet the FY2027 officers</p>' +
@@ -273,6 +273,17 @@ function renderDenied_(email) {
     '접속 기록(계정, 시각)이 남습니다. / Access is logged (account and time).</p>');
 }
 
+// 한글 이름의 초성 문자열 (예: 최혜웅 -> ㅊㅎㅇ). 초성 검색용.
+function initialsOf_(s) {
+  var ini = 'ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ';
+  var out = '';
+  for (var i = 0; i < s.length; i++) {
+    var c = s.charCodeAt(i);
+    if (c >= 0xAC00 && c <= 0xD7A3) out += ini[Math.floor((c - 0xAC00) / 588)];
+  }
+  return out;
+}
+
 function renderMembers_() {
   var base = baseUrl_();
   var rows = [];
@@ -302,7 +313,9 @@ function renderMembers_() {
   var body = rows.map(function (r) {
     var ko = String(r[0]).trim(), en = String(r[1] || '').trim(), mail = String(r[2] || '').trim();
     var inf = info[ko.replace(/\d+$/, '')] || {};
-    var em = inf.em || mail;
+    var em = '';
+    if (mail && /@kcpc\.org$/i.test(mail)) em = mail;
+    else if (inf.em && /@kcpc\.org$/i.test(inf.em)) em = inf.em;
     var cell = em
       ? '<a href="mailto:' + esc_(em) + '" target="_top" style="color:#1b2a4a">' + esc_(em) + '</a>'
       : '<span class="muted">개인 메일 사용 / Uses personal email</span>';
@@ -311,7 +324,7 @@ function renderMembers_() {
       ? '<img src="data:image/jpeg;base64,' + inf.img + '" alt="" style="width:48px;height:48px;border-radius:50%;object-fit:cover;">'
       : '';
     var q = (ko + ' ' + en + ' ' + em + ' ' + (inf.ph || '')).toLowerCase();
-    return '<tr data-ko="' + esc_(ko) + '" data-en="' + esc_(en.toLowerCase()) + '" data-q="' + esc_(q) + '">' +
+    return '<tr data-ko="' + esc_(ko) + '" data-en="' + esc_(en.toLowerCase()) + '" data-cho="' + esc_(initialsOf_(ko)) + '" data-q="' + esc_(q) + '">' +
       '<td style="' + td + ';width:60px;text-align:center">' + photo + '</td>' +
       '<td style="' + td + '"><b>' + esc_(ko) + '</b>' +
       (en ? '<br><span class="en">' + esc_(en) + '</span>' : '') + '</td>' +
@@ -321,7 +334,7 @@ function renderMembers_() {
     '<script>(function(){var tb=document.getElementById("tb");var rows=[].slice.call(tb.rows);' +
     'var q=document.getElementById("q");var cnt=document.getElementById("cnt");' +
     'function show(){var s=q.value.toLowerCase().trim();var n=0;rows.forEach(function(r){' +
-    'var ok=!s||r.getAttribute("data-q").indexOf(s)!==-1;r.style.display=ok?"":"none";if(ok)n++;});' +
+    'var cho=/^[ㄱ-ㅎ]+$/.test(s);var ok=!s||(cho?(r.getAttribute("data-cho")||"").indexOf(s)!==-1:r.getAttribute("data-q").indexOf(s)!==-1);r.style.display=ok?"":"none";if(ok)n++;});' +
     'cnt.textContent=n+" 명 / members";}' +
     'function sort(k,l){rows.sort(function(a,b){var x=a.getAttribute("data-"+k),y=b.getAttribute("data-"+k);' +
     'if(!x&&y)return 1;if(x&&!y)return -1;return x.localeCompare(y,l);});' +
@@ -335,7 +348,7 @@ function renderMembers_() {
     '<p class="sub" id="cnt">' + rows.length + ' 명 / members</p>' +
     '<p class="muted" style="margin:0 0 14px">교회 내부용입니다. 외부 공유를 금지합니다.<br>For church internal use only. Do not share outside.</p>' +
     (rows.length
-      ? '<input id="q" type="search" placeholder="이름, 영문 이름, 이메일 검색 / Search name or email" autocomplete="off">' +
+      ? '<input id="q" type="search" placeholder="이름·초성·이메일 검색 (예: ㅊㅎㅇ) / Search name or initials" autocomplete="off">' +
         '<p style="margin:0 0 12px"><button class="sb on" id="sk" type="button">가나다순 / Korean</button> ' +
         '<button class="sb" id="se" type="button">ABC순 / English</button></p>' +
         '<div class="card" style="padding:8px 12px"><table style="width:100%;border-collapse:collapse"><tbody id="tb">' + body + '</tbody></table></div>' + script
@@ -481,9 +494,9 @@ function loadReport_() {
     .map(function (r) { return String(r[0]).slice(1); }).join('');
 }
 
-function reportPage_() {
+function reportPage_(fromDash) {
   var base = baseUrl_();
-  var back = '<div style="background:#1b2a4a;padding:10px 14px;font-family:sans-serif;font-size:14px">' +
+  var back = !fromDash ? '' : '<div style="background:#1b2a4a;padding:10px 14px;font-family:sans-serif;font-size:14px">' +
     '<a target="_top" style="color:#fff;text-decoration:none" href="' + esc_(base) + '">&larr; 대시보드 / Dashboard</a></div>';
   var html;
   try {
