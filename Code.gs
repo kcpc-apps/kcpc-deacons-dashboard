@@ -218,7 +218,7 @@ function renderDenied_(email) {
       '<p>If you are an Ordained Deacon and cannot access this page, please contact <b>' + c + '</b>.</p>' +
       '<p class="foot">Access attempts are logged.</p>';
   } else {
-    ko = '<h1>kcpc.org 계정을 가진 안수집사만 보실 수 있습니다</h1>' +
+    ko = '<h1>kcpc.org 계정을 가진 안수집사회 회원만 보실 수 있습니다</h1>' +
       '<p>교회 계정(kcpc.org)으로 로그인한 뒤 다시 접속해 주세요.</p>' +
       '<p>1. 위 \u2018Switch Google account\u2019를 눌러 교회 계정(kcpc.org)으로 전환하세요.<br>' +
       '2. 이 페이지로 돌아와 \u2018Try again\u2019을 눌러주세요.</p>' +
