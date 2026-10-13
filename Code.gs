@@ -9,7 +9,7 @@
 // ===== 설정: 임기 교체 시 여기만 수정 =====
 var CONTACT_EMAIL = 'deacon.mng@kcpc.org';   // 화면에 보이는 문의처 (그룹 메일)
 var ADMIN_EMAIL = 'youngmin.ma@kcpc.org';    // 업로드, 저장 권한 계정 (화면에 표시하지 않음)
-var ORG_NAME = '2026 KCPC Ordained Deacons Leadership';
+var ORG_NAME = 'FY2027 KCPC Ordained Deacons Leadership';
 var TIMEZONE = 'America/New_York';
 var SHEET_NAME = '안수집사회 대시보드 접근 기록';
 var PAY_URL = 'https://www.zeffy.com/en-US/ticketing/kcpc-ordained-deacons-fy2027-membership';
