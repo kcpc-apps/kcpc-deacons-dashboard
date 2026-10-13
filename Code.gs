@@ -238,6 +238,12 @@ function renderDenied_(email) {
   var asOf = d.as_of ? ' · ' + esc_(d.as_of) + ' 기준 / as of ' + esc_(d.as_of) : '';
   var base = baseUrl_();
   var reportUrl = base ? base + '?page=financial-report' : '?page=financial-report';
+  var meRow = String(email || '').toLowerCase();
+  var isOfficer = readOfficers_().some(function (o) { return o.em && o.em.toLowerCase() === meRow; });
+  var officersCard = isOfficer ?
+    '<div class="card"><h2>현재 임원 <span>/ Current Officers</span></h2>' +
+    '<p class="muted" style="margin:0 0 4px">FY2027 임원 소개<br>Meet the FY2027 officers</p>' +
+    '<a class="btn" target="_top" href="' + esc_(base ? base + '?page=officers' : '?page=officers') + '">임원 소개 보기 / View Officers</a></div>' : '';
   return page_(
     '<span class="eb">FY2027 ORDAINED DEACONS</span>' +
     '<h1>안수집사회 대시보드<br><span>Ordained Deacons Dashboard</span></h1>' +
@@ -263,9 +269,7 @@ function renderDenied_(email) {
     '<p class="muted" style="margin:0 0 4px">안수집사회 회원 이름과 교회 이메일<br>Member names and church email</p>' +
     '<a class="btn" target="_top" href="' + esc_(base ? base + '?page=members' : '?page=members') + '">명단 보기 / View members</a></div>' +
 
-    '<div class="card"><h2>현재 임원 <span>/ Current Officers</span></h2>' +
-    '<p class="muted" style="margin:0 0 4px">FY2027 임원 소개<br>Meet the FY2027 officers</p>' +
-    '<a class="btn" target="_top" href="' + esc_(base ? base + '?page=officers' : '?page=officers') + '">임원 소개 보기 / View Officers</a></div>' +
+    officersCard +
 
     '<p class="foot">문의 / Contact: ' + esc_(CONTACT_EMAIL) + '<br>' +
     '접속 기록(계정, 시각)이 남습니다. / Access is logged (account and time).</p>');
@@ -436,6 +440,13 @@ function renderOfficers_(email) {
   var me = String(email || '').trim().toLowerCase();
   var full = false;
   list.forEach(function (o) { if (o.em && o.em.toLowerCase() === me) full = true; });
+  if (!full) {
+    var locked = '<h1>현재 임원<br><span>Current Officers</span></h1>' +
+      '<p class="sub">FY2027 안수집사회 임원 / FY2027 officers</p>' +
+      '<div class="card"><p>이 페이지는 올해 임원만 보실 수 있습니다.<br><span class="en">This page is for current officers only.</span></p></div>' +
+      '<p class="foot">문의 / Contact: ' + esc_(CONTACT_EMAIL) + '<br>접속 기록(계정, 시각)이 남습니다. / Access is logged.</p>';
+    return page_(locked, backBar_(base));
+  }
   var cards = list.map(function (o) {
     var img = o.img ? '<img src="data:image/jpeg;base64,' + o.img + '" alt="" style="width:84px;height:84px;border-radius:50%;object-fit:cover;flex:none;">' : '';
     var contact = full ? '<p class="muted" style="margin:6px 0 0;word-break:break-all;">' + esc_(o.em) + (o.ph ? '<br>' + esc_(o.ph) : '') + '</p>' : '';
@@ -447,7 +458,7 @@ function renderOfficers_(email) {
   var inner = '<h1>현재 임원<br><span>Current Officers</span></h1>' +
     '<p class="sub">FY2027 안수집사회 임원 / FY2027 officers</p>' +
     (list.length ? cards : '<p>임원 소개가 아직 준비되지 않았습니다.<br>Officer introductions are not available yet.</p>') +
-    (list.length ? '<p style="font-size:11px;color:var(--mut);text-align:center;margin-top:2px;">사진은 파일이 아니라 스프레드시트 안의 데이터로 저장돼 명단 회원만 로그인해 볼 수 있고, 주소만 알아서는 못 봅니다. 저장 정보는 이름·직책·연락처·사진뿐이라 민감 정보가 없습니다.</p>' : '') +
+    (list.length ? '<p style="font-size:11px;color:var(--mut);text-align:center;margin-top:2px;">사진은 파일이 아니라 스프레드시트 안의 데이터로 저장돼 올해 임원만 로그인해 볼 수 있고, 주소만 알아서는 못 봅니다. 저장 정보는 이름·직책·연락처·사진뿐이라 민감 정보가 없습니다.</p>' : '') +
     '<p class="foot">문의 / Contact: ' + esc_(CONTACT_EMAIL) + '<br>접속 기록(계정, 시각)이 남습니다. / Access is logged.</p>';
   return page_(inner, backBar_(base));
 }
