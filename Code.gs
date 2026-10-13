@@ -488,8 +488,8 @@ function renderOfficers_(email) {
 }
 
 function reportSheet_(ss, create) {
-  var sh = ss.getSheetByName('Finance Report') || ss.getSheetByName('Report');
-  if (!sh && create) sh = ss.insertSheet('Finance Report');
+  var sh = ss.getSheetByName('Financial Report') || ss.getSheetByName('Finance Report') || ss.getSheetByName('Report');
+  if (!sh && create) sh = ss.insertSheet('Financial Report');
   return sh;
 }
 
