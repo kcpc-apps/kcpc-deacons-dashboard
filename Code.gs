@@ -132,7 +132,7 @@ function doGet(e) {
   if (status !== 'ALLOWED') {
     writeLog_(email, status);
     out = wrap_(renderDenied_(email));
-  } else if (page === 'report') {
+  } else if (page === 'report' || page === 'financial-report') {
     writeLog_(email, 'REPORT_VIEW');
     return reportPage_();
   } else if (page === 'members') {
@@ -234,7 +234,7 @@ function renderDenied_(email) {
     : '<span class="btn off">납부 안내는 곧 열립니다 / Payment opens soon</span>';
   var asOf = d.as_of ? ' · ' + esc_(d.as_of) + ' 기준 / as of ' + esc_(d.as_of) : '';
   var base = baseUrl_();
-  var reportUrl = base ? base + '?page=report' : '?page=report';
+  var reportUrl = base ? base + '?page=financial-report' : '?page=financial-report';
   return page_(
     '<span class="eb">FY2027 ORDAINED DEACONS</span>' +
     '<h1>안수집사회 대시보드<br><span>Ordained Deacons Dashboard</span></h1>' +
@@ -252,9 +252,9 @@ function renderDenied_(email) {
         '<a class="btn" target="_blank" rel="noopener noreferrer" href="' + esc_(d.signup_url) + '">봉사 신청하기 / Sign up</a></div>'
       : '') +
 
-    '<div class="card"><h2>회계 보고서 <span>/ Financial report</span></h2>' +
+    '<div class="card"><h2>회계 보고서 <span>/ Financial Report</span></h2>' +
     '<p class="muted" style="margin:0 0 4px">FY2023 ~ FY2026 수입, 지출, 이월금<br>Income, expenses and balance, FY2023 to FY2026</p>' +
-    '<a class="btn" target="_top" href="' + esc_(reportUrl) + '">보고서 보기 / View report</a></div>' +
+    '<a class="btn" target="_top" href="' + esc_(reportUrl) + '">보고서 보기 / View Financial Report</a></div>' +
 
     '<div class="card"><h2>회원 명단 <span>/ Members</span></h2>' +
     '<p class="muted" style="margin:0 0 4px">안수집사회 회원 이름과 교회 이메일<br>Member names and church email</p>' +
@@ -366,6 +366,28 @@ function renderUpload_() {
     'var m=document.getElementById("m");m.textContent="업로드 중...";' +
     'google.script.run.withSuccessHandler(function(x){m.textContent="완료: "+x;parent.postMessage("KCPCDONE:"+x,"*");})' +
     '.withFailureHandler(function(e){m.textContent="오류: "+e.message;parent.postMessage("KCPCERR:"+e.message,"*");}).saveReport(ev.data.slice(11));}});' +
+    '</script>' +
+    '<hr style="border:none;border-top:1px solid #ddd;margin:26px 0">' +
+    '<h1>임원 데이터<br><span>Officers data (CSV)</span></h1>' +
+    '<p>임원 표 CSV 내용을 붙여넣고 저장하세요. "임원" 탭에 통째로 교체 저장됩니다.<br>Paste the officers CSV. It replaces the Officers tab.</p>' +
+    '<p><textarea id="ocsv" rows="8" style="width:100%;box-sizing:border-box;font-size:13px"></textarea></p>' +
+    '<p><button id="ob" style="padding:10px 16px;font-size:16px">임원 저장 / Save officers</button></p>' +
+    '<p id="om" class="muted"></p>' +
+    '<hr style="border:none;border-top:1px solid #ddd;margin:26px 0">' +
+    '<h1>행사 데이터<br><span>Events data (CSV)</span></h1>' +
+    '<p>행사 표 CSV 내용을 붙여넣고 저장하세요. "행사" 탭에 통째로 교체 저장됩니다.<br>Paste the events CSV. It replaces the Events tab.</p>' +
+    '<p><textarea id="ecsv" rows="8" style="width:100%;box-sizing:border-box;font-size:13px"></textarea></p>' +
+    '<p><button id="eb" style="padding:10px 16px;font-size:16px">행사 저장 / Save events</button></p>' +
+    '<p id="em" class="muted"></p>' +
+    '<script>' +
+    'function bindSave_(btnId, taId, msgId, fnName){document.getElementById(btnId).onclick=function(){' +
+    'var m=document.getElementById(msgId);var v=document.getElementById(taId).value;' +
+    'if(!v.trim()){m.textContent="내용이 비어 있습니다";return;}' +
+    'm.textContent="저장 중...";' +
+    'google.script.run.withSuccessHandler(function(x){m.textContent="완료: "+x;})' +
+    '.withFailureHandler(function(e){m.textContent="오류: "+e.message;})[fnName](v);};}' +
+    'bindSave_("ob","ocsv","om","saveOfficersCsv");' +
+    'bindSave_("eb","ecsv","em","saveEventsCsv");' +
     '</script>');
 }
 
@@ -406,6 +428,52 @@ function saveReport(text) {
   return rows.length + ' chunks, ' + text.length + ' chars';
 }
 
+// 관리자 전용: 붙여넣은 CSV를 지정 탭에 통째로 교체 저장한다 (임원/행사 표 갱신용).
+function parseCsv_(text) {
+  var rows = [], row = [], cur = '', inQ = false;
+  text = String(text).replace(/^\ufeff/, '');
+  for (var i = 0; i < text.length; i++) {
+    var ch = text.charAt(i);
+    if (inQ) {
+      if (ch === '"') {
+        if (text.charAt(i + 1) === '"') { cur += '"'; i++; } else { inQ = false; }
+      } else { cur += ch; }
+    } else if (ch === '"') { inQ = true; }
+    else if (ch === ',') { row.push(cur); cur = ''; }
+    else if (ch === '\n') { row.push(cur); rows.push(row); row = []; cur = ''; }
+    else if (ch !== '\r') { cur += ch; }
+  }
+  if (cur !== '' || row.length) { row.push(cur); rows.push(row); }
+  return rows.filter(function (r) { return r.join('').trim() !== ''; });
+}
+
+function saveCsvToTab_(tabName, text, logTag) {
+  var me = String(Session.getActiveUser().getEmail() || '').toLowerCase();
+  if (me !== ADMIN_EMAIL.toLowerCase()) throw new Error('권한이 없습니다');
+  if (!text || text.length < 10 || text.length > 900000) throw new Error('데이터 크기 오류');
+  var rows = parseCsv_(text);
+  if (rows.length < 1 || rows.length > 2000) throw new Error('행 수 오류: ' + rows.length);
+  var width = rows[0].length;
+  if (width < 2 || width > 20) throw new Error('열 수 오류: ' + width);
+  rows = rows.map(function (r) {
+    while (r.length < width) r.push('');
+    return r.slice(0, width);
+  });
+  var ss = getSs_();
+  if (!ss) throw new Error('setup을 먼저 실행하세요');
+  var sh = ss.getSheetByName(tabName) || ss.insertSheet(tabName);
+  sh.clear();
+  sh.getRange(1, 1, rows.length, width).setNumberFormat('@').setValues(rows);
+  sh.getRange(1, 1, 1, width).setFontWeight('bold');
+  sh.setFrozenRows(1);
+  SpreadsheetApp.flush();
+  writeLog_(me, logTag);
+  return tabName + ' 탭에 ' + (rows.length - 1) + '행 저장 (머리글 제외)';
+}
+
+function saveOfficersCsv(text) { return saveCsvToTab_('임원', text, 'OFFICERS_UPLOAD'); }
+function saveEventsCsv(text) { return saveCsvToTab_('행사', text, 'EVENTS_UPLOAD'); }
+
 function loadReport_() {
   var ss = getSs_();
   var sh = ss && ss.getSheetByName('Report');
@@ -422,11 +490,11 @@ function reportPage_() {
   try {
     html = loadReport_();
     if (!html) {
-      return wrap_(page_('<h1>회계 보고서<br><span>Financial report</span></h1><p>보고서가 아직 준비되지 않았습니다.<br>The report is not available yet.</p>', backBar_(base)));
+      return wrap_(page_('<h1>회계 보고서<br><span>Financial Report</span></h1><p>보고서가 아직 준비되지 않았습니다.<br>The report is not available yet.</p>', backBar_(base)));
     }
   } catch (err) {
     console.error('report failed: ' + err);
-    return wrap_(page_('<h1>회계 보고서<br><span>Financial report</span></h1><p>보고서를 불러오지 못했습니다. ' + esc_(CONTACT_EMAIL) + ' 로 알려 주세요.<br>Could not load the report.</p>', backBar_(base)));
+    return wrap_(page_('<h1>회계 보고서<br><span>Financial Report</span></h1><p>보고서를 불러오지 못했습니다. ' + esc_(CONTACT_EMAIL) + ' 로 알려 주세요.<br>Could not load the report.</p>', backBar_(base)));
   }
   if (/<body[^>]*>/i.test(html)) {
     html = html.replace(/<body[^>]*>/i, function (m) { return m + back; });
