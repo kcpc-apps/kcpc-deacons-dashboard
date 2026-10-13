@@ -10,7 +10,7 @@
 // ===== 설정: 임기 교체 시 여기만 수정 =====
 var CONTACT_EMAIL = 'deacon.mng@kcpc.org';   // 화면에 보이는 문의처 (그룹 메일)
 var ADMIN_EMAIL = 'youngmin.ma@kcpc.org';    // 업로드, 저장 권한 계정 (화면에 표시하지 않음)
-var ORG_NAME = '2026 KCPC Ordained Deacons Leadership';
+var ORG_NAME = 'FY2027 KCPC Ordained Deacons Leadership';
 var TIMEZONE = 'America/New_York';
 var SHEET_NAME = '안수집사회 대시보드 접근 기록';
 var PAY_URL = 'https://www.zeffy.com/en-US/ticketing/kcpc-ordained-deacons-fy2027-membership';
@@ -269,8 +269,7 @@ function renderDenied_(email) {
 
     officersCard +
 
-    '<p class="foot">문의 / Contact: ' + esc_(CONTACT_EMAIL) + '<br>' +
-    '접속 기록(계정, 시각)이 남습니다. / Access is logged (account and time).</p>');
+    '<p class="foot">문의 / Contact: ' + esc_(CONTACT_EMAIL) + '</p>');
 }
 
 // 한글 이름의 초성 문자열 (예: 최혜웅 -> ㅊㅎㅇ). 초성 검색용.
@@ -324,7 +323,7 @@ function renderMembers_() {
       ? '<img src="data:image/jpeg;base64,' + inf.img + '" alt="" style="width:48px;height:48px;border-radius:50%;object-fit:cover;">'
       : '';
     var q = (ko + ' ' + en + ' ' + em + ' ' + (inf.ph || '')).toLowerCase();
-    return '<tr data-ko="' + esc_(ko) + '" data-en="' + esc_(en.toLowerCase()) + '" data-cho="' + esc_(initialsOf_(ko)) + '" data-q="' + esc_(q) + '">' +
+    return '<tr data-ko="' + esc_(ko) + '" data-en="' + esc_(en.toLowerCase()) + '" data-em="' + esc_(em.toLowerCase()) + '" data-cho="' + esc_(initialsOf_(ko)) + '" data-q="' + esc_(q) + '">' +
       '<td style="' + td + ';width:60px;text-align:center">' + photo + '</td>' +
       '<td style="' + td + '"><b>' + esc_(ko) + '</b>' +
       (en ? '<br><span class="en">' + esc_(en) + '</span>' : '') + '</td>' +
@@ -336,12 +335,13 @@ function renderMembers_() {
     'function show(){var s=q.value.toLowerCase().trim();var n=0;rows.forEach(function(r){' +
     'var cho=/^[ㄱ-ㅎ]+$/.test(s);var ok=!s||(cho?(r.getAttribute("data-cho")||"").indexOf(s)!==-1:r.getAttribute("data-q").indexOf(s)!==-1);r.style.display=ok?"":"none";if(ok)n++;});' +
     'cnt.textContent=n+" 명 / members";}' +
-    'function sort(k,l){rows.sort(function(a,b){var x=a.getAttribute("data-"+k),y=b.getAttribute("data-"+k);' +
-    'if(!x&&y)return 1;if(x&&!y)return -1;return x.localeCompare(y,l);});' +
+    'var dir={};function sort(k,l){var d=dir[k]===1?-1:1;dir[k]=d;rows.sort(function(a,b){var x=a.getAttribute("data-"+k),y=b.getAttribute("data-"+k);' +
+    'if(!x&&y)return 1;if(x&&!y)return -1;return x.localeCompare(y,l);});if(d===-1)rows.reverse();' +
     'rows.forEach(function(r){tb.appendChild(r);});' +
-    'document.getElementById("sk").className=k==="ko"?"sb on":"sb";document.getElementById("se").className=k==="en"?"sb on":"sb";}' +
+    'document.getElementById("sk").className=k==="ko"?"sb on":"sb";document.getElementById("se").className=k==="en"?"sb on":"sb";document.getElementById("sm").className=k==="em"?"sb on":"sb";}' +
     'q.oninput=show;document.getElementById("sk").onclick=function(){sort("ko","ko");};' +
-    'document.getElementById("se").onclick=function(){sort("en","en");};})();</script>';
+    'document.getElementById("se").onclick=function(){sort("en","en");};' +
+    'document.getElementById("sm").onclick=function(){sort("em","en");};})();</script>';
   var inner = '<style>.sb{border:1px solid #d9d1bc;background:#fff;color:#1b2a4a;border-radius:8px;padding:7px 12px;font-size:14px;cursor:pointer}' +
     '.sb.on{background:#1b2a4a;color:#fff;border-color:#1b2a4a}#q{width:100%;box-sizing:border-box;padding:11px;font-size:16px;border:1px solid #d9d1bc;border-radius:10px;margin:0 0 10px}</style>' +
     '<h1>회원 명단<br><span>Members</span></h1>' +
@@ -350,11 +350,12 @@ function renderMembers_() {
     (rows.length
       ? '<input id="q" type="search" placeholder="이름·초성·이메일 검색 (예: ㅊㅎㅇ) / Search name or initials" autocomplete="off">' +
         '<p style="margin:0 0 12px"><button class="sb on" id="sk" type="button">가나다순 / Korean</button> ' +
-        '<button class="sb" id="se" type="button">ABC순 / English</button></p>' +
+        '<button class="sb" id="se" type="button">ABC순 / English</button> ' +
+        '<button class="sb" id="sm" type="button">이메일순 / Email</button></p>' +
         '<div class="card" style="padding:8px 12px"><table style="width:100%;border-collapse:collapse"><tbody id="tb">' + body + '</tbody></table></div>' + script
       : '<p>명단이 아직 준비되지 않았습니다.<br>The member list is not available yet.</p>') +
     '<p style="font-size:11px;color:var(--mut);text-align:center;margin-top:14px;">사진은 파일이 아니라 스프레드시트 안의 데이터로 저장돼, 교회 계정으로 로그인한 안수집사회 회원만 볼 수 있고, 주소만 알아서는 못 봅니다. 저장 정보는 이름·연락처·사진뿐이라 민감 정보가 없습니다.</p>' +
-    '<p class="foot">문의 / Contact: ' + esc_(CONTACT_EMAIL) + '<br>접속 기록(계정, 시각)이 남습니다. / Access is logged.</p>';
+    '<p class="foot">문의 / Contact: ' + esc_(CONTACT_EMAIL) + '</p>';
   return page_(inner, backBar_(base));
 }
 
@@ -482,7 +483,7 @@ function renderOfficers_(email) {
     '<p class="sub">FY2027 안수집사회 임원 / FY2027 officers</p>' +
     (list.length ? cards : '<p>임원 소개가 아직 준비되지 않았습니다.<br>Officer introductions are not available yet.</p>') +
     (list.length ? '<p style="font-size:11px;color:var(--mut);text-align:center;margin-top:2px;">사진은 파일이 아니라 스프레드시트 안의 데이터로 저장돼 교회 계정으로 로그인한 안수집사회 회원만 볼 수 있고, 주소만 알아서는 못 봅니다. 저장 정보는 이름·직책·연락처·사진뿐이라 민감 정보가 없습니다.</p>' : '') +
-    '<p class="foot">문의 / Contact: ' + esc_(CONTACT_EMAIL) + '<br>접속 기록(계정, 시각)이 남습니다. / Access is logged.</p>';
+    '<p class="foot">문의 / Contact: ' + esc_(CONTACT_EMAIL) + '</p>';
   return page_(inner, backBar_(base));
 }
 
