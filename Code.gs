@@ -517,7 +517,8 @@ function renderOfficers_(email) {
   years = years.filter(function (yr) {
     return byYear[yr].some(function (o) { return !!o.ko; });
   });
-  var pastCards = years.map(function (yr) {
+  var evByYear = eventsByYear_(readEvents_());
+  var cfCards = years.map(function (yr, idx) {
     var rowsHtml = byYear[yr].slice().sort(function (a, b) {
       return (roleOrder[a.role] || 9) - (roleOrder[b.role] || 9);
     }).map(function (o) {
@@ -527,36 +528,56 @@ function renderOfficers_(email) {
       return '<p style="margin:0;padding:8px 0;border-bottom:1px solid #e3dccb;">' +
         '<span class="eb" style="margin:0 8px 0 0;">' + esc_(o.role) + '</span>' + nm + '</p>';
     }).join('');
+    var evs = evByYear[yr] || [];
+    var evHtml = evs.length
+      ? evs.map(eventRow_).join('')
+      : '<p class="muted" style="margin:0;">기록된 행사가 없습니다.<br>No events recorded.</p>';
     var named = byYear[yr].filter(function (o) { return !!o.ko; }).length;
-    return '<div class="card ycard"><button class="ytab" type="button">' +
-      '<span style="display:flex;align-items:center;gap:10px;">' +
-      '<span style="background:#1b2a4a;color:#fff;font-weight:700;border-radius:8px;padding:5px 13px;font-size:16px;">' + esc_(yr) + '</span>' +
-      '<span class="muted" style="font-size:13px;">임원 ' + named + '명</span></span>' +
-      '<span class="yarr">▾</span></button>' +
-      '<div class="ybody">' + rowsHtml +
-      '<p style="margin:10px 0 2px;"><a target="_top" href="' + esc_(base ? base + '?page=year&fy=' + yr : '?page=year&fy=' + yr) + '">연도 상세 보기 / Year detail →</a></p>' +
+    return '<div class="cfcard" data-i="' + idx + '"><div class="cfscroll">' +
+      '<span style="display:inline-block;background:#1b2a4a;color:#fff;font-weight:700;border-radius:8px;padding:5px 13px;font-size:16px;">' + esc_(yr) + '</span>' +
+      ' <span class="muted" style="font-size:13px;">임원 ' + named + '명 · 행사 ' + evs.length + '건</span>' +
+      rowsHtml +
+      '<p style="margin:14px 0 2px;"><b>그 해 행사</b></p>' + evHtml +
       '</div></div>';
   }).join('');
   var pastPanel = '<p class="sub">역대 임원 명단 / Past officers' + (years.length ? ' (' + esc_(years[years.length - 1]) + ' ~ ' + esc_(years[0]) + ')' : '') + '</p>' +
     (years.length
-      ? '<p class="muted" style="margin:0 0 10px;">연도를 누르면 그 해 명단이 펼쳐집니다.<br>Tap a year to open its roster.</p>' + pastCards
+      ? '<p class="muted" style="margin:0 0 10px;">옆으로 밀거나 옆 카드를 눌러 연도를 넘깁니다.<br>Swipe or tap a side card to change the year.</p>' +
+        '<div class="cfwrap" id="cfw"><div class="cftrack" id="cft">' + cfCards + '</div></div>' +
+        '<div style="display:flex;gap:8px;justify-content:center;margin-top:12px;">' +
+        '<button class="sb" id="cfPrev" type="button">← 최근 연도</button>' +
+        '<button class="sb" id="cfNext" type="button">옛 연도 →</button></div>'
       : '<p>역대 임원 명단이 아직 준비되지 않았습니다.<br>The past officers list is not available yet.</p>');
   var script = '<script>(function(){' +
     'var bc=document.getElementById("tabC"),bp=document.getElementById("tabP"),pc=document.getElementById("pc"),pp=document.getElementById("pp");' +
-    'function tab(cur){pc.style.display=cur?"":"none";pp.style.display=cur?"none":"";bc.className=cur?"sb on":"sb";bp.className=cur?"sb":"sb on";}' +
+    'var cflayout=null;' +
+    'function tab(cur){pc.style.display=cur?"":"none";pp.style.display=cur?"none":"";bc.className=cur?"sb on":"sb";bp.className=cur?"sb":"sb on";if(!cur&&cflayout)cflayout();}' +
     'bc.onclick=function(){tab(true);};bp.onclick=function(){tab(false);};' +
-    '[].forEach.call(document.querySelectorAll(".ytab"),function(b){b.onclick=function(){var card=b.parentNode;var was=card.className.indexOf("open")!==-1;' +
-    '[].forEach.call(document.querySelectorAll(".ycard"),function(c){c.className="card ycard";});' +
-    'if(!was)card.className="card ycard open";};});' +
+    'var track=document.getElementById("cft");' +
+    'if(track){var cards=track.children,idx=0,lastSwipe=0;' +
+    'function layout(){if(!cards.length||!track.parentNode.offsetWidth)return;var cw=cards[0].offsetWidth+12;var view=track.parentNode.offsetWidth;' +
+    'track.style.transform="translateX("+((view-(cw-12))/2-idx*cw)+"px)";' +
+    'for(var i=0;i<cards.length;i++){var off=i-idx;cards[i].style.transform=off===0?"rotateY(0) scale(1)":"rotateY("+(off>0?-30:30)+"deg) scale(.9)";' +
+    'cards[i].style.opacity=Math.abs(off)>2?.25:1;cards[i].className="cfcard"+(off===0?" on":"");}}' +
+    'function set(i){idx=Math.max(0,Math.min(cards.length-1,i));layout();}' +
+    'for(var k=0;k<cards.length;k++){(function(n){cards[n].addEventListener("click",function(){if(Date.now()-lastSwipe<400)return;if(n!==idx)set(n);});})(k);}' +
+    'document.getElementById("cfPrev").onclick=function(){set(idx-1);};' +
+    'document.getElementById("cfNext").onclick=function(){set(idx+1);};' +
+    'var w=document.getElementById("cfw"),sx=0,sy=0,on=false;' +
+    'w.addEventListener("pointerdown",function(e){sx=e.clientX;sy=e.clientY;on=true;});' +
+    'w.addEventListener("pointerup",function(e){if(!on)return;on=false;var dx=e.clientX-sx,dy=e.clientY-sy;' +
+    'if(Math.abs(dx)>55&&Math.abs(dx)>Math.abs(dy)*1.4){lastSwipe=Date.now();set(idx+(dx<0?1:-1));}});' +
+    'w.addEventListener("pointercancel",function(){on=false;});' +
+    'window.addEventListener("resize",layout);cflayout=layout;layout();}' +
     '})();</script>';
   var inner = '<style>.sb{border:1px solid #d9d1bc;background:#fff;color:#1b2a4a;border-radius:8px;padding:7px 12px;font-size:14px;cursor:pointer}' +
     '.sb.on{background:#1b2a4a;color:#fff;border-color:#1b2a4a}' +
-    '.ytab{display:flex;justify-content:space-between;align-items:center;width:100%;background:none;border:0;padding:0 0 4px;margin:0;cursor:pointer;font:inherit;text-align:left;color:inherit}' +
-    '.ybody{max-height:0;overflow:hidden;transition:max-height .45s ease}' +
-    '.ycard{transition:box-shadow .3s ease}#pp .ycard{margin-bottom:8px}' +
-    '.ycard.open{box-shadow:0 12px 28px rgba(27,42,74,.20)}' +
-    '.yarr{font-size:13px;color:#5B6B85;transition:transform .3s}.ycard.open .yarr{transform:rotate(180deg)}' +
-    '.ycard.open .ybody{max-height:360px}</style>' +
+    '.cfwrap{overflow:hidden;perspective:1200px;padding:4px 0 2px}' +
+    '.cftrack{display:flex;gap:12px;transition:transform .5s cubic-bezier(.22,.8,.3,1)}' +
+    '.cfcard{flex:0 0 84%;background:#fff;border:1px solid #e7e0cd;border-radius:16px;box-shadow:0 8px 24px rgba(27,42,74,.12);padding:16px;height:min(560px,66vh);overflow:hidden;transition:transform .5s,opacity .5s;cursor:pointer}' +
+    '.cfscroll{height:100%;overflow:hidden}' +
+    '.cfcard.on .cfscroll{overflow-y:auto}' +
+    '.cfcard.on{cursor:default}</style>' +
     '<h1>임원 소개<br><span>Officers</span></h1>' +
     '<p style="margin:0 0 14px"><button class="sb on" id="tabC" type="button">현재 임원 / Current</button> ' +
     '<button class="sb" id="tabP" type="button">역대 임원 / Past</button></p>' +
