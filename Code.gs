@@ -147,6 +147,13 @@ function doGet(e) {
   } else if (page === 'year') {
     writeLog_(email, 'YEAR_VIEW');
     return wrap_(renderYear_((e && e.parameter && e.parameter.fy) || ''));
+  } else if (page === 'handover') {
+    if (isOfficer_(email)) {
+      writeLog_(email, 'HANDOVER_VIEW');
+      return wrap_(renderHandover_());
+    }
+    writeLog_(email, 'HANDOVER_DENIED');
+    return wrap_(renderOfficerOnly_());
   } else if (page === 'upload' && email === ADMIN_EMAIL.toLowerCase()) {
     return wrap_(renderUpload_());
   } else {
@@ -248,10 +255,11 @@ function renderDenied_(email) {
     '<div class="card"><h2>임원 소개 <span>/ Officers</span></h2>' +
     '<p class="muted" style="margin:0 0 4px">현재 임원과 역대 임원<br>Current and past officers</p>' +
     '<a class="btn" target="_top" href="' + esc_(base ? base + '?page=officers' : '?page=officers') + '">임원 소개 보기 / View Officers</a></div>';
-  var eventsCard =
-    '<div class="card"><h2>행사 목록 <span>/ Events</span></h2>' +
-    '<p class="muted" style="margin:0 0 4px">연도별 안수집사회 행사 기록<br>Deacons events by year</p>' +
-    '<a class="btn" target="_top" href="' + esc_(base ? base + '?page=events' : '?page=events') + '">행사 보기 / View Events</a></div>';
+  var handoverCard = isOfficer_(email)
+    ? '<div class="card"><h2>직책별 인수인계 <span>/ Handover</span></h2>' +
+      '<p class="muted" style="margin:0 0 4px">직책별 핵심 역할과 인계 항목 (임원 전용)<br>Role duties and handover notes (officers only)</p>' +
+      '<a class="btn" target="_top" href="' + esc_(base ? base + '?page=handover' : '?page=handover') + '">인수인계 보기 / View Handover</a></div>'
+    : '';
   return page_(
     '<span class="eb">FY2027 ORDAINED DEACONS</span>' +
     '<h1>안수집사회 대시보드<br><span>Ordained Deacons Dashboard</span></h1>' +
@@ -279,7 +287,7 @@ function renderDenied_(email) {
 
     officersCard +
 
-    eventsCard +
+    handoverCard +
 
     '<p class="foot">문의 / Contact: ' + esc_(CONTACT_EMAIL) + '</p>');
 }
@@ -693,6 +701,90 @@ function renderYear_(fy) {
     '<p class="foot">문의 / Contact: ' + esc_(CONTACT_EMAIL) + '</p>';
   return page_(inner, backBar_(base));
 }
+
+function isOfficer_(email) {
+  if (!email) return false;
+  if (email === ADMIN_EMAIL.toLowerCase()) return true;
+  return readOfficers_().some(function (o) {
+    return String(o.em || '').toLowerCase().trim() === email;
+  });
+}
+
+function renderOfficerOnly_() {
+  var base = baseUrl_();
+  var inner = '<h1>임원 전용 자료<br><span>Officers Only</span></h1>' +
+    '<p>이 자료는 현 임원만 보실 수 있습니다.<br>This page is available to current officers only.</p>' +
+    '<p class="muted">문의 / Contact: ' + esc_(CONTACT_EMAIL) + '</p>';
+  return page_(inner, backBar_(base));
+}
+
+function handoverData_() {
+  return [
+    { role: '회장', core: '본회를 대표하며 본회의 제반 업무를 관장한다 (회칙 제8조)',
+      annual: ['9월: 정기총회 — 전임 회장이 사회를 보고 결산보고 확인과 차기 회장 선출을 진행한다. 신임 회장은 총회 직후 임원 구성(부회장·총무·서기·회계 임명)에 들어간다',
+        '10월: 임시총회(회계년도 첫 월례회)에서 신년도 사업계획과 회비·예산(안) 확정을 주재한다. 첫 임원회 소집',
+        '1월: 정기모임 + 당회와의 만찬회(안수집사회가 초대) 주관 — 담임목사 권면/질의응답 포함',
+        '5-6월: 당회 만찬회(당회가 초대) 참석 조율, 정기모임 + 신임 안수집사 환영식',
+        '7-8월: 정기총회·영성수련회 준비 총괄, 차기 회장 후보 추천 절차 준비 (후보 사전 의사 확인, 선출 방식 점검)',
+        '수시: 회칙 개정 필요 시 총회에 발의'],
+      regular: ['임원회 소집 및 주재, 개회 기도', '회원 대상 이메일 공지 전담', '주요 지출 전 회원 전체 카톡으로 사전 공지하고 동의를 구하는 절차 진행', '교역자·장로 섭외와 연락 (수련회 강사, 만찬회 권면 목사, 당회 연락 창구와의 일정 조율)', '교회 행사 시 안수집사회 대표 참석 및 당회 보고/공유'],
+      pass: ['회칙 파일 (전임에게 전달받아 임원진에게 공유한 실례가 있다)', '임원단 공유 드라이브 폴더(안수집사회장단) 접근과 전년도 운영 계획·회의록 위치', '당회/교역자 측 연락 창구 명단 (이름·역할 기준, 연락처 자체는 대면 인계)', '진행 중이거나 미결인 현안 목록 (정해진 양식은 없음)'],
+      src: '회칙 / FY2027 임원 회의록 (2026-09-21) / FY2025·FY2026 임원 회의록' },
+    { role: '부회장', core: '회장을 보좌하며 회장 유고 시 그 직무를 대행한다 (회칙 제8조)',
+      annual: ['자료 부족 — 연 단위로 부회장에게 배정된 고유 업무는 회의록에서 확인되지 않는다', 'FY2021에는 부회장이 공석이었고, FY2022 임시총회에서 부회장 대행 관련 규정을 다룬 기록이 있다'],
+      regular: ['임원회 폐회 기도 담당이 반복적으로 확인된다 (관행으로 보이며 명문화된 규정은 아니다)', '그 외 정기 업무: 자료 없음'],
+      pass: ['자료 없음 — 부회장 고유의 문서·계정·담당표가 회의록에 등장하지 않는다. 실제 실무 범위는 관계자 확인이 필요하다'],
+      src: '회칙 / FY2025 임원회의록 (14차) / FY2026 임원 회의록 (1차)' },
+    { role: '총무', core: '각종 회의에서 의결된 사항을 시행한다 (회칙 제8조). 실제로는 행사 실무와 회원 공지의 실행 창구다',
+      annual: ['10-11월: 교회 대형 행사(기공식 등) 현장 실무 — 표지판·안내 지도 제작, 안내 요원 배치', '1월: 정기모임 + 당회 연찬회 준비 담당', '4-6월: 하이킹 등 친교 행사 담당, 피크닉/신임 안수집사 환영식 실무', '수시: 교회 행사 봉사 담당자 배정 (주차장 현장 안내 봉사 등)'],
+      regular: ['카톡 단체 공지 전담 (이메일 공지는 회장)', '임원회 의결 사항의 실행 점검과 행사 준비물·담당 배정표 관리', '토요새벽 대표기도자 리마인더 연락 분담 (임원단 공동 분담)'],
+      pass: ['단체 카톡방 운영 권한과 회원 공지 방식', '행사별 준비물 목록·담당 배정 자료, 표지판 등 제작 파일', '교회 시설 예약 창구와 절차 (모임 장소 예약, AV 요청 방식)'],
+      src: '회칙 / FY2025·FY2026 임원 회의록 / FY26 사역·연락담당 자료' },
+    { role: '서기', core: '회의록을 작성하고 회의 결과를 보고한다 (회칙 제8조)',
+      annual: ['9월: 정기총회 회의록 작성 — 결산보고와 회장 선출 결과를 기록', '9월: 영성수련회 일정 초안 작성에 참여', '연중: 정기모임(연 4회)·임원회 회의록 작성과 보관'],
+      regular: ['모든 회의(임원회/정기모임/총회) 회의록 작성', '정기모임 순서지 제작', '행사 참석 여부 명단 작성·관리', '회원 출석 관련 접수 창구 (월례회 불참 사전 통보는 서기에게 — 회칙 제6조)'],
+      pass: ['회의록 파일 아카이브 전체 (임원단 공유 드라이브의 회의록 폴더)', '순서지 양식과 샘플 파일', '참석/출석 명단 양식'],
+      src: '회칙 / FY2025·FY2026 임원 회의록 / 정기모임(총회) 회의록 (2026-9-11)' },
+    { role: '회계', core: '재정을 관리한다 (회칙 제8조). 회비 징수, 지출 집행, 정기 보고, 잔액 인계까지가 실제 업무 범위다',
+      annual: ['9-10월: 전임 회계에게서 잔금 인수인계 — 수표 또는 Zelle로 이관하고 장부에 기록하는 것이 반복된 실례다', '10-11월: 연간 예산안 준비와 임시총회의 회비·예산(안) 확정 지원', '10월: 연회비 납부 공지 — 가능한 한 빨리 전체 카톡에 공지', '9월: 정기총회에서 결산보고(수입/지출/잔액)와 회비 납부 방법 안내', '연중: 선교·구제 지원금, 경조사비 등 의결된 지출 집행. 예산 원칙은 최소 금액(약 $500)만 이월하고 회비는 사역에 적극 사용'],
+      regular: ['정기모임마다 회계보고 (수입/지출/잔고와 회비 납부자 현황)', '회비 납부 현황 관리 (납부자 명단 유지, 미납 시 안내)', '행사별 소액 지출 정산 (토요새벽 모임비, 행사 준비물 등)'],
+      pass: ['회계 장부 파일 (다년도 누적 장부 — FY2027 회계내역 파일에 2018년 기록부터 누적)', '은행 계좌와 체크북 (계좌 정보 자체는 대면 인계)', '잔금 전액 (총회 전후 이관)', '회비 납부 채널 운영 상태 (Zelle/Venmo/현금·수표 — 세부 계정은 대면 인계)', '전년도 이월금 내역과 미납 회비 현황'],
+      src: '회칙 / 정기모임·정기총회 회계보고 / FY2027 안수집사회 회계내역 / FY2025·FY2026 임원 회의록' },
+    { role: '기획', core: '회칙에 없는 운영상 직책으로 FY2025-FY2026에만 운영됐고 FY2027에는 없다. 주요 행사의 기획과 프로그램 준비를 맡았다',
+      annual: ['10월: Fall Family Festival 기획·준비 확인과 참여 독려', '1-2월/9월: 영성수련회 기획 (장소 섭외·문의, 프로그램 초안)', '4-6월: 전교인 걷기대회·피크닉 등 행사 기획안 작성과 진행'],
+      regular: ['행사 기획안 문서 작성·보관 (수련회 기획안, 걷기대회 기획안 등)', '행사 프로그램 자료 준비 (수련회 PPT/찬양곡 준비 등)'],
+      pass: ['행사 기획안 파일 일체와 행사 회고 자료', '행사 장소·업체 창구 명단 (장소명 수준)'],
+      src: 'FY2025·FY2026 임원 회의록 / FY26 사역 자료 / 행사 기획안 파일' }
+  ];
+}
+
+
+function renderHandover_() {
+  var base = baseUrl_();
+  function list(title, items) {
+    return '<p style="margin:12px 0 2px;"><b>' + title + '</b></p>' +
+      items.map(function (t) { return '<p style="margin:0;padding:5px 0 5px 14px;text-indent:-14px;font-size:14.5px;">· ' + esc_(t) + '</p>'; }).join('');
+  }
+  var cards = handoverData_().map(function (r) {
+    return '<div class="card"><h2>' + esc_(r.role) + '</h2>' +
+      '<p style="margin:0 0 4px;">' + esc_(r.core) + '</p>' +
+      list('연간 주요 업무', r.annual) + list('정기 업무', r.regular) + list('인수인계 시 넘길 것', r.pass) +
+      '<p class="muted" style="margin:10px 0 0;font-size:12.5px;">주요 출처: ' + esc_(r.src) + '</p></div>';
+  }).join('');
+  var common = '<div class="card"><h2>공통 인수인계 <span>/ For All Roles</span></h2>' +
+    ['임원단 공유 드라이브 폴더(안수집사회장단): 운영 계획, 회의록, 회계 파일의 실제 보관처 — 임원 교체 시 접근이 이어져야 한다',
+     '교회 이메일 사용 권장: 사역에는 교회 이메일을 쓰도록 권장된 기록이 있다 (전임자의 사역 이메일을 후임자가 이어받을 수 있기 때문)',
+     '회원 명단 파일: 연도별 명단 파일이 드라이브에 별도로 유지된다',
+     '자료 메모: 회계·서기·회장은 자료가 풍부하고 총무·기획은 보통, 부회장은 자료가 부족해 관계자 확인이 필요하다'].map(function (t) {
+      return '<p style="margin:0;padding:5px 0 5px 14px;text-indent:-14px;font-size:14.5px;">· ' + esc_(t) + '</p>';
+    }).join('') + '</div>';
+  var inner = '<h1>직책별 인수인계<br><span>Handover by Role</span></h1>' +
+    '<p class="sub">회칙과 지난 회의록·운영 계획에서 확인된 내용만 정리했습니다 / Compiled from the bylaws and past minutes</p>' +
+    cards + common +
+    '<p class="foot">문의 / Contact: ' + esc_(CONTACT_EMAIL) + '</p>';
+  return page_(inner, backBar_(base));
+}
+
 
 function reportSheet_(ss, create) {
   var sh = ss.getSheetByName('Financial Report') || ss.getSheetByName('Finance Report') || ss.getSheetByName('Report');
