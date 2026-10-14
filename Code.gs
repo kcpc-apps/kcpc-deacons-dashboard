@@ -247,7 +247,7 @@ var CSS_ =
   ':root{--ink:#1F3556;--mut:#5B6B85;--line:#E3EAF4;--in:#2FBF8F;--sky:#4C9BFF}' +
   '*{box-sizing:border-box}' +
   'body{margin:0;color:var(--ink);font-family:-apple-system,"Malgun Gothic","Noto Sans KR",sans-serif;background:#F6FAFF;background-image:linear-gradient(180deg,#FFF8EC 0,#F2F9FF 380px,#F6FAFF 100%);background-repeat:no-repeat;min-height:100vh;}' +
-  '.topbar{background:var(--ink);padding:10px 14px;font-size:14px;}.topbar a{color:#fff;text-decoration:none;font-weight:600;}' +
+  '.topbar{background:var(--ink);padding:10px 14px;font-size:14px;position:sticky;top:0;z-index:60;box-shadow:0 2px 8px rgba(31,53,86,.18);}.topbar a{color:#fff;text-decoration:none;font-weight:600;}' +
   '.wrap{max-width:620px;margin:0 auto;padding:26px 16px 40px;}' +
   '.eb{display:inline-block;margin:0 0 10px;background:#E8F2FF;color:var(--sky);font-size:12px;font-weight:700;padding:4px 10px;border-radius:999px;letter-spacing:.3px;}' +
   'h1{font-size:26px;line-height:1.3;margin:0 0 4px;}h1 span,.en{font-size:15px;font-weight:500;color:var(--mut);}' +
@@ -1058,7 +1058,7 @@ function loadReport_() {
 
 function reportPage_(fromDash) {
   var base = baseUrl_();
-  var back = !fromDash ? '' : '<div style="background:#1b2a4a;padding:10px 14px;font-family:sans-serif;font-size:14px">' +
+  var back = !fromDash ? '' : '<div style="background:#1b2a4a;padding:10px 14px;font-family:sans-serif;font-size:14px;position:sticky;top:0;z-index:60;box-shadow:0 2px 8px rgba(31,53,86,.18)">' +
     '<a target="_top" style="color:#fff;text-decoration:none" href="' + esc_(base + (LANG_ === 'en' ? '?lang=en' : '')) + '">' + t_('&larr; 대시보드', '&larr; Dashboard') + '</a></div>';
   var html;
   try {
