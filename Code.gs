@@ -112,13 +112,37 @@ function writeLog_(email, status) {
   }
 }
 
+var LANG_ = 'ko';
+var CURPAGE_ = 'home';
+var CURQS_ = '';
+var ROLE_EN_ = { '회장': 'President', '부회장': 'Vice President', '총무': 'General Affairs', '회계': 'Treasurer', '서기': 'Secretary', '기획': 'Planning' };
+function t_(ko, en) { return LANG_ === 'en' ? en : ko; }
+function lq_() { return LANG_ === 'en' ? '&lang=en' : ''; }
+function foot_() { return '<p class="foot">' + t_('문의: ', 'Contact: ') + esc_(CONTACT_EMAIL) + '</p>'; }
+function role_(r) { return LANG_ === 'en' ? (ROLE_EN_[r] || r) : r; }
+function langBar_() {
+  var base = baseUrl_();
+  function u(l) {
+    var qs = '?page=' + CURPAGE_ + CURQS_ + (l === 'en' ? '&lang=en' : '');
+    return esc_(base ? base + qs : qs);
+  }
+  var ko = LANG_ === 'ko' ? '<b>한글</b>' : '<a target="_top" href="' + u('ko') + '">한글</a>';
+  var en = LANG_ === 'en' ? '<b>EN</b>' : '<a target="_top" href="' + u('en') + '">EN</a>';
+  return '<div style="text-align:right;font-size:13px;color:var(--mut);margin:0 0 12px;">' + ko + ' · ' + en + '</div>';
+}
+
 function doGet(e) {
+  LANG_ = (e && e.parameter && e.parameter.lang === 'en') ? 'en' : 'ko';
   var email = '';
   try {
     email = String(Session.getActiveUser().getEmail() || '').toLowerCase().trim();
   } catch (err) {}
 
   var page = (e && e.parameter && e.parameter.page) || 'home';
+  CURPAGE_ = page;
+  CURQS_ = '';
+  if (page === 'year') CURQS_ = '&fy=' + encodeURIComponent((e && e.parameter && e.parameter.fy) || '');
+  if ((page === 'report' || page === 'financial-report') && e && e.parameter && e.parameter.from === 'dashboard') CURQS_ = '&from=dashboard';
   var status;
   if (!email) {
     status = 'UNKNOWN';
@@ -201,7 +225,7 @@ function doGet(e) {
 
 function wrap_(html) {
   return HtmlService.createHtmlOutput(html)
-    .setTitle('KCPC 안수집사회 / Ordained Deacons')
+    .setTitle(t_('KCPC 안수집사회', 'KCPC Ordained Deacons'))
     .addMetaTag('viewport', 'width=device-width, initial-scale=1');
 }
 
@@ -238,12 +262,12 @@ var CSS_ =
   'p{font-size:16px;line-height:1.6;}';
 
 function backBar_(base) {
-  return '<div class="topbar"><a target="_top" href="' + esc_(base) + '">&larr; 대시보드 / Dashboard</a></div>';
+  return '<div class="topbar"><a target="_top" href="' + esc_(base + (LANG_ === 'en' ? '?lang=en' : '')) + '">' + t_('&larr; 대시보드', '&larr; Dashboard') + '</a></div>';
 }
 
 function page_(inner, top) {
   return '<!doctype html><html><head><meta charset="utf-8"><style>' + CSS_ + '</style></head><body>' +
-    (top || '') + '<div class="wrap">' + inner + '<p class="org">' + ORG_NAME + '</p></div></body></html>';
+    (top || '') + '<div class="wrap">' + langBar_() + inner + '<p class="org">' + ORG_NAME + '</p></div></body></html>';
 }
 
 function renderDenied_(email) {
@@ -278,54 +302,54 @@ function renderDenied_(email) {
       '<p>Contact: <b>' + c + '</b></p>' +
       '<p class="foot">Access attempts are logged.</p>';
   }
-  return page_(ko + hr + en + btns);
+  return page_((LANG_ === 'en' ? en : ko) + btns);
 }function renderHome_(email) {
   var d = readData_();
   var payBtn = d.pay_link_enabled
-    ? '<a class="btn" target="_blank" rel="noopener noreferrer" href="' + esc_(PAY_URL) + '">회비 납부하기 / Pay dues</a>'
-    : '<span class="btn off">납부 안내는 곧 열립니다 / Payment opens soon</span>';
-  var asOf = d.as_of ? ' · ' + esc_(d.as_of) + ' 기준 / as of ' + esc_(d.as_of) : '';
+    ? '<a class="btn" target="_blank" rel="noopener noreferrer" href="' + esc_(PAY_URL) + '">' + t_('회비 납부하기', 'Pay Dues') + '</a>'
+    : '<span class="btn off">' + t_('납부 안내는 곧 열립니다', 'Payment opens soon') + '</span>';
+  var asOf = d.as_of ? (LANG_ === 'en' ? ' · as of ' + esc_(d.as_of) : ' · ' + esc_(d.as_of) + ' 기준') : '';
   var base = baseUrl_();
-  var reportUrl = base ? base + '?page=financial-report&from=dashboard' : '?page=financial-report&from=dashboard';
+  var reportUrl = (base ? base + '?page=financial-report&from=dashboard' : '?page=financial-report&from=dashboard') + lq_();
   var officersCard =
-    '<div class="card"><h2>임원 소개 <span>/ Officers</span></h2>' +
-    '<p class="muted" style="margin:0 0 4px">현재 임원과 역대 임원<br>Current and past officers</p>' +
-    '<a class="btn" target="_top" href="' + esc_(base ? base + '?page=officers' : '?page=officers') + '">임원 소개 보기 / View Officers</a></div>';
+    '<div class="card"><h2>' + t_('임원 소개', 'Officers') + '</h2>' +
+    '<p class="muted" style="margin:0 0 4px">' + t_('현재 임원과 역대 임원', 'Current and past officers') + '</p>' +
+    '<a class="btn" target="_top" href="' + esc_((base ? base + '?page=officers' : '?page=officers') + lq_()) + '">' + t_('임원 소개 보기', 'View Officers') + '</a></div>';
   var handoverCard = isOfficer_(email)
-    ? '<div class="card"><h2>임원용 자료 <span>/ Officer Resources</span></h2>' +
-      '<p class="muted" style="margin:0 0 4px">임원을 위한 자료 모음 (임원 전용)<br>Resources for officers (officers only)</p>' +
-      '<a class="btn" target="_top" href="' + esc_(base ? base + '?page=resources' : '?page=resources') + '">자료 보기 / View Resources</a></div>'
+    ? '<div class="card"><h2>' + t_('임원용 자료', 'Officer Resources') + '</h2>' +
+      '<p class="muted" style="margin:0 0 4px">' + t_('임원을 위한 자료 모음 (임원 전용)', 'Resources for officers (officers only)') + '</p>' +
+      '<a class="btn" target="_top" href="' + esc_((base ? base + '?page=resources' : '?page=resources') + lq_()) + '">' + t_('자료 보기', 'View Resources') + '</a></div>'
     : '';
   return page_(
     '<span class="eb">FY2027 ORDAINED DEACONS</span>' +
-    '<h1>안수집사회 대시보드<br><span>Ordained Deacons Dashboard</span></h1>' +
-    '<p class="sub">Logged in as ' + esc_(email) + '</p>' +
+    '<h1>' + t_('안수집사회 대시보드', 'Ordained Deacons Dashboard') + '</h1>' +
+    '<p class="sub">' + t_('로그인 계정: ', 'Logged in as ') + esc_(email) + '</p>' +
 
-    '<div class="card"><h2>FY2027 회비 현황 <span>/ FY2027 dues</span></h2>' +
-    '<div class="row"><div><div class="big">' + d.paid_count + '<small> 명 납부 / paid</small></div></div>' +
-    '<div><div class="big">' + money_(d.paid_total) + '<small> 총액 / total</small></div></div></div>' +
-    '<p class="muted">연회비 1인 $130 / $130 per person' + asOf + '</p>' + payBtn + '</div>' +
+    '<div class="card"><h2>' + t_('FY2027 회비 현황', 'FY2027 Dues') + '</h2>' +
+    '<div class="row"><div><div class="big">' + d.paid_count + '<small>' + t_(' 명 납부', ' paid') + '</small></div></div>' +
+    '<div><div class="big">' + money_(d.paid_total) + '<small>' + t_(' 총액', ' total') + '</small></div></div></div>' +
+    '<p class="muted">' + t_('연회비 1인 $130', '$130 per person') + asOf + '</p>' + payBtn + '</div>' +
 
     (d.signup_url && /^https:\/\//.test(d.signup_url)
-      ? '<div class="card"><h2>부흥회 봉사 신청 <span>/ Revival volunteers</span></h2>' +
-        '<p class="muted" style="margin:0 0 4px">10/15(목) ~ 10/17(토) 교통 봉사자 신청<br>Traffic volunteers, Oct 15 to 17</p>' +
-        '<div class="big" style="margin-top:8px">' + d.signup_count + '<small> 건 신청 / sign-ups</small></div>' +
-        '<a class="btn" target="_blank" rel="noopener noreferrer" href="' + esc_(d.signup_url) + '">봉사 신청하기 / Sign up</a></div>'
+      ? '<div class="card"><h2>' + t_('부흥회 봉사 신청', 'Revival Volunteers') + '</h2>' +
+        '<p class="muted" style="margin:0 0 4px">' + t_('10/15(목) ~ 10/17(토) 교통 봉사자 신청', 'Traffic volunteers, Oct 15 (Thu) to 17 (Sat)') + '</p>' +
+        '<div class="big" style="margin-top:8px">' + d.signup_count + '<small>' + t_(' 건 신청', ' sign-ups') + '</small></div>' +
+        '<a class="btn" target="_blank" rel="noopener noreferrer" href="' + esc_(d.signup_url) + '">' + t_('봉사 신청하기', 'Sign Up') + '</a></div>'
       : '') +
 
-    '<div class="card"><h2>회계 보고서 <span>/ Financial Report</span></h2>' +
-    '<p class="muted" style="margin:0 0 4px">FY2023 ~ FY2026 수입, 지출, 이월금<br>Income, expenses and balance, FY2023 to FY2026</p>' +
-    '<a class="btn" target="_top" href="' + esc_(reportUrl) + '">보고서 보기 / View Financial Report</a></div>' +
+    '<div class="card"><h2>' + t_('회계 보고서', 'Financial Report') + '</h2>' +
+    '<p class="muted" style="margin:0 0 4px">' + t_('FY2023 ~ FY2026 수입, 지출, 이월금', 'Income, expenses and balance, FY2023 to FY2026') + '</p>' +
+    '<a class="btn" target="_top" href="' + esc_(reportUrl) + '">' + t_('보고서 보기', 'View Financial Report') + '</a></div>' +
 
-    '<div class="card"><h2>회원 명단 <span>/ Members</span></h2>' +
-    '<p class="muted" style="margin:0 0 4px">안수집사회 회원 이름과 교회 이메일<br>Member names and church email</p>' +
-    '<a class="btn" target="_top" href="' + esc_(base ? base + '?page=members' : '?page=members') + '">명단 보기 / View members</a></div>' +
+    '<div class="card"><h2>' + t_('회원 명단', 'Members') + '</h2>' +
+    '<p class="muted" style="margin:0 0 4px">' + t_('안수집사회 회원 이름과 교회 이메일', 'Member names and church email') + '</p>' +
+    '<a class="btn" target="_top" href="' + esc_((base ? base + '?page=members' : '?page=members') + lq_()) + '">' + t_('명단 보기', 'View Members') + '</a></div>' +
 
     officersCard +
 
     handoverCard +
 
-    '<p class="foot">문의 / Contact: ' + esc_(CONTACT_EMAIL) + '</p>');
+    foot_());
 }
 
 // 한글 이름의 초성 문자열 (예: 최혜웅 -> ㅊㅎㅇ). 초성 검색용.
@@ -373,7 +397,7 @@ function renderMembers_() {
     else if (inf.em && /@kcpc\.org$/i.test(inf.em)) em = inf.em;
     var cell = em
       ? '<a href="mailto:' + esc_(em) + '" target="_top" style="color:#1b2a4a">' + esc_(em) + '</a>'
-      : '<span class="muted">개인 메일 사용 / Uses personal email</span>';
+      : '<span class="muted">' + t_('개인 메일 사용', 'Uses personal email') + '</span>';
     if (inf.ph) cell += '<br><span style="font-size:13px;color:#5B6B85;">' + esc_(inf.ph) + '</span>';
     var photo = inf.img
       ? '<img src="data:image/jpeg;base64,' + inf.img + '" alt="" style="width:48px;height:48px;border-radius:50%;object-fit:cover;">'
@@ -390,7 +414,7 @@ function renderMembers_() {
     'var q=document.getElementById("q");var cnt=document.getElementById("cnt");' +
     'function show(){var s=q.value.toLowerCase().trim();var n=0;rows.forEach(function(r){' +
     'var cho=/^[ㄱ-ㅎ]+$/.test(s);var ok=!s||(cho?(r.getAttribute("data-cho")||"").indexOf(s)!==-1:r.getAttribute("data-q").indexOf(s)!==-1);r.style.display=ok?"":"none";if(ok)n++;});' +
-    'cnt.textContent=n+" 명 / members";}' +
+    'cnt.textContent=n+"' + t_(' 명', ' members') + '";}' +
     'var dir={};function sort(k,l){var d=dir[k]===1?-1:1;dir[k]=d;rows.sort(function(a,b){var x=a.getAttribute("data-"+k),y=b.getAttribute("data-"+k);' +
     'if(!x&&y)return 1;if(x&&!y)return -1;return x.localeCompare(y,l);});if(d===-1)rows.reverse();' +
     'rows.forEach(function(r){tb.appendChild(r);});' +
@@ -400,18 +424,18 @@ function renderMembers_() {
     'document.getElementById("sm").onclick=function(){sort("em","en");};})();</script>';
   var inner = '<style>.sb{border:1px solid #d9d1bc;background:#fff;color:#1b2a4a;border-radius:8px;padding:7px 12px;font-size:14px;cursor:pointer}' +
     '.sb.on{background:#1b2a4a;color:#fff;border-color:#1b2a4a}#q{width:100%;box-sizing:border-box;padding:11px;font-size:16px;border:1px solid #d9d1bc;border-radius:10px;margin:0 0 10px}</style>' +
-    '<h1>회원 명단<br><span>Members</span></h1>' +
-    '<p class="sub" id="cnt">' + rows.length + ' 명 / members</p>' +
-    '<p class="muted" style="margin:0 0 14px">교회 내부용입니다. 외부 공유를 금지합니다.<br>For church internal use only. Do not share outside.</p>' +
+    '<h1>' + t_('회원 명단', 'Members') + '</h1>' +
+    '<p class="sub" id="cnt">' + rows.length + t_(' 명', ' members') + '</p>' +
+    '<p class="muted" style="margin:0 0 14px">' + t_('교회 내부용입니다. 외부 공유를 금지합니다.', 'For church internal use only. Do not share outside.') + '</p>' +
     (rows.length
-      ? '<input id="q" type="search" placeholder="이름·초성·이메일 검색 (예: ㅊㅎㅇ) / Search name or initials" autocomplete="off">' +
-        '<p style="margin:0 0 12px"><button class="sb on" id="sk" type="button">가나다순 / Korean</button> ' +
-        '<button class="sb" id="se" type="button">ABC순 / English</button> ' +
-        '<button class="sb" id="sm" type="button">이메일순 / Email</button></p>' +
+      ? '<input id="q" type="search" placeholder="' + t_('이름·초성·이메일 검색 (예: ㅊㅎㅇ)', 'Search by name, initials, or email') + '" autocomplete="off">' +
+        '<p style="margin:0 0 12px"><button class="sb on" id="sk" type="button">' + t_('가나다순', 'Korean Order') + '</button> ' +
+        '<button class="sb" id="se" type="button">' + t_('ABC순', 'A-Z Order') + '</button> ' +
+        '<button class="sb" id="sm" type="button">' + t_('이메일순', 'Email Order') + '</button></p>' +
         '<div class="card" style="padding:8px 12px"><table style="width:100%;border-collapse:collapse"><tbody id="tb">' + body + '</tbody></table></div>' + script
-      : '<p>명단이 아직 준비되지 않았습니다.<br>The member list is not available yet.</p>') +
-    '<p style="font-size:11px;color:var(--mut);text-align:center;margin-top:14px;">사진은 파일이 아니라 스프레드시트 안의 데이터로 저장돼, 교회 계정으로 로그인한 안수집사회 회원만 볼 수 있고, 주소만 알아서는 못 봅니다. 저장 정보는 이름·연락처·사진뿐이라 민감 정보가 없습니다.</p>' +
-    '<p class="foot">문의 / Contact: ' + esc_(CONTACT_EMAIL) + '</p>';
+      : '<p>' + t_('명단이 아직 준비되지 않았습니다.', 'The member list is not available yet.') + '</p>') +
+    '<p style="font-size:11px;color:var(--mut);text-align:center;margin-top:14px;">' + t_('사진은 파일이 아니라 스프레드시트 안의 데이터로 저장돼, 교회 계정으로 로그인한 안수집사회 회원만 볼 수 있고, 주소만 알아서는 못 봅니다. 저장 정보는 이름·연락처·사진뿐이라 민감 정보가 없습니다.', 'Photos are stored as data inside the spreadsheet, not as files, so only deacons signed in with a church account can see them; knowing the address is not enough. Stored information is limited to name, contact details, and photo.') + '</p>' +
+    foot_();
   return page_(inner, backBar_(base));
 }
 
@@ -441,10 +465,10 @@ function saveRoster(json) {
 // 관리자 전용: 보고서 HTML을 시트(Report 탭)에 저장한다 (분기마다 갱신). 관리자(ADMIN_EMAIL) 외에는 거부.
 function renderUpload_() {
   return page_(
-    '<h1>보고서 업로드<br><span>Upload report</span></h1>' +
-    '<p>회계 보고서 HTML 파일을 선택하세요. / Choose the report HTML file.</p>' +
+    '<h1>' + t_('보고서 업로드', 'Upload Report') + '</h1>' +
+    '<p>' + t_('회계 보고서 HTML 파일을 선택하세요.', 'Choose the report HTML file.') + '</p>' +
     '<p><input type="file" id="f" accept=".html,text/html"></p>' +
-    '<p><button id="b" style="padding:10px 16px;font-size:16px">업로드 / Upload</button></p>' +
+    '<p><button id="b" style="padding:10px 16px;font-size:16px">' + t_('업로드', 'Upload') + '</button></p>' +
     '<p id="m" class="muted"></p>' +
     '<script>' +
     'document.getElementById("b").onclick=function(){' +
@@ -545,14 +569,16 @@ function renderOfficers_(email) {
   var cards = list.map(function (o) {
     var img = o.img ? '<img src="data:image/jpeg;base64,' + o.img + '" alt="" style="width:84px;height:84px;border-radius:50%;object-fit:cover;flex:none;">' : '';
     var contact = '<p class="muted" style="margin:6px 0 0;word-break:break-all;">' + esc_(o.em) + (o.ph ? '<br>' + esc_(o.ph) : '') + '</p>';
+    var nmMain = LANG_ === 'en' && o.en ? o.en : o.ko;
+    var nmSub = LANG_ === 'en' && o.en ? o.ko : o.en;
     return '<div class="card"><div style="display:flex;gap:16px;align-items:center;">' + img +
-      '<div><span class="eb" style="margin:0 0 6px;">' + esc_(o.role) + '</span>' +
-      '<div style="font-size:19px;font-weight:700;">' + esc_(o.ko) + '</div>' +
-      '<div class="en">' + esc_(o.en) + '</div>' + contact + '</div></div></div>';
+      '<div><span class="eb" style="margin:0 0 6px;">' + esc_(role_(o.role)) + '</span>' +
+      '<div style="font-size:19px;font-weight:700;">' + esc_(nmMain) + '</div>' +
+      (nmSub ? '<div class="en">' + esc_(nmSub) + '</div>' : '') + contact + '</div></div></div>';
   }).join('');
-  var curPanel = '<p class="sub">FY2027 안수집사회 임원 / FY2027 officers</p>' +
-    (list.length ? cards : '<p>임원 소개가 아직 준비되지 않았습니다.<br>Officer introductions are not available yet.</p>') +
-    (list.length ? '<p style="font-size:11px;color:var(--mut);text-align:center;margin-top:2px;">사진은 파일이 아니라 스프레드시트 안의 데이터로 저장돼 교회 계정으로 로그인한 안수집사회 회원만 볼 수 있고, 주소만 알아서는 못 봅니다. 저장 정보는 이름·직책·연락처·사진뿐이라 민감 정보가 없습니다.</p>' : '');
+  var curPanel = '<p class="sub">' + t_('FY2027 안수집사회 임원', 'FY2027 Officers') + '</p>' +
+    (list.length ? cards : '<p>' + t_('임원 소개가 아직 준비되지 않았습니다.', 'Officer introductions are not available yet.') + '</p>') +
+    (list.length ? '<p style="font-size:11px;color:var(--mut);text-align:center;margin-top:2px;">' + t_('사진은 파일이 아니라 스프레드시트 안의 데이터로 저장돼, 교회 계정으로 로그인한 안수집사회 회원만 볼 수 있고, 주소만 알아서는 못 봅니다. 저장 정보는 이름·연락처·사진뿐이라 민감 정보가 없습니다.', 'Photos are stored as data inside the spreadsheet, not as files, so only deacons signed in with a church account can see them; knowing the address is not enough. Stored information is limited to name, contact details, and photo.') + '</p>' : '');
   var past = readPastOfficers_();
   var roleOrder = { '회장': 1, '부회장': 2, '총무': 3, '회계': 4, '서기': 5, '기획': 6 };
   var byYear = {};
@@ -569,23 +595,23 @@ function renderOfficers_(email) {
         ? '<b>' + esc_(o.ko) + '</b>' + (o.en ? ' <span class="en">' + esc_(o.en) + '</span>' : '')
         : '<span class="muted">N/A</span>';
       return '<p style="margin:0;padding:8px 0;border-bottom:1px solid #e3dccb;">' +
-        '<span class="eb" style="margin:0 8px 0 0;">' + esc_(o.role) + '</span>' + nm + '</p>';
+        '<span class="eb" style="margin:0 8px 0 0;">' + esc_(role_(o.role)) + '</span>' + nm + '</p>';
     }).join('');
     var named = byYear[yr].filter(function (o) { return !!o.ko; }).length;
     return '<div class="cfcard" data-i="' + idx + '"><div class="cfscroll">' +
       '<span style="display:inline-block;background:#1b2a4a;color:#fff;font-weight:700;border-radius:8px;padding:5px 13px;font-size:16px;">' + esc_(yr) + '</span>' +
-      ' <span class="muted" style="font-size:13px;">임원 ' + named + '명</span>' +
+      ' <span class="muted" style="font-size:13px;">' + (LANG_ === 'en' ? named + ' officers' : '임원 ' + named + '명') + '</span>' +
       rowsHtml +
       '</div></div>';
   }).join('');
-  var pastPanel = '<p class="sub">역대 임원 명단 / Past officers' + (years.length ? ' (' + esc_(years[years.length - 1]) + ' ~ ' + esc_(years[0]) + ')' : '') + '</p>' +
+  var pastPanel = '<p class="sub">' + t_('역대 임원 명단', 'Past Officers') + (years.length ? ' (' + esc_(years[years.length - 1]) + ' ~ ' + esc_(years[0]) + ')' : '') + '</p>' +
     (years.length
-      ? '<p class="muted" style="margin:0 0 10px;">옆으로 밀거나 옆 카드를 눌러 연도를 넘깁니다.<br>Swipe or tap a side card to change the year.</p>' +
+      ? '<p class="muted" style="margin:0 0 10px;">' + t_('옆으로 밀거나 옆 카드를 눌러 연도를 넘깁니다.', 'Swipe or tap a side card to change the year.') + '</p>' +
         '<div class="cfwrap" id="cfw"><div class="cftrack" id="cft">' + cfCards + '</div></div>' +
         '<div style="display:flex;gap:8px;justify-content:center;margin-top:12px;">' +
-        '<button class="sb" id="cfPrev" type="button">← 최근 연도</button>' +
-        '<button class="sb" id="cfNext" type="button">옛 연도 →</button></div>'
-      : '<p>역대 임원 명단이 아직 준비되지 않았습니다.<br>The past officers list is not available yet.</p>');
+        '<button class="sb" id="cfPrev" type="button">' + t_('← 최근 연도', '← Newer') + '</button>' +
+        '<button class="sb" id="cfNext" type="button">' + t_('옛 연도 →', 'Older →') + '</button></div>'
+      : '<p>' + t_('역대 임원 명단이 아직 준비되지 않았습니다.', 'The past officers list is not available yet.') + '</p>');
   var script = '<script>(function(){' +
     'var bc=document.getElementById("tabC"),bp=document.getElementById("tabP"),pc=document.getElementById("pc"),pp=document.getElementById("pp");' +
     'var cflayout=null;' +
@@ -616,13 +642,13 @@ function renderOfficers_(email) {
     '.cfscroll{height:100%;overflow:hidden}' +
     '.cfcard.on .cfscroll{overflow-y:auto}' +
     '.cfcard.on{cursor:default}</style>' +
-    '<h1>임원 소개<br><span>Officers</span></h1>' +
-    '<p style="margin:0 0 14px"><button class="sb on" id="tabC" type="button">현재 임원 / Current</button> ' +
-    '<button class="sb" id="tabP" type="button">역대 임원 / Past</button></p>' +
+    '<h1>' + t_('임원 소개', 'Officers') + '</h1>' +
+    '<p style="margin:0 0 14px"><button class="sb on" id="tabC" type="button">' + t_('현재 임원', 'Current') + '</button> ' +
+    '<button class="sb" id="tabP" type="button">' + t_('역대 임원', 'Past') + '</button></p>' +
     '<div id="pc">' + curPanel + '</div>' +
     '<div id="pp" style="display:none">' + pastPanel + '</div>' +
     script +
-    '<p class="foot">문의 / Contact: ' + esc_(CONTACT_EMAIL) + '</p>';
+    foot_();
   return page_(inner, backBar_(base));
 }
 
@@ -653,9 +679,10 @@ function eventRow_(ev) {
   if (ev.place) meta.push(esc_(ev.place));
   if (ev.scale) meta.push(esc_(ev.scale));
   if (ev.budget) meta.push(esc_(ev.budget));
-  var chip = ev.mo ? '<span class="eb" style="margin:0 8px 0 0;">' + esc_(ev.mo) + '월</span>' : '';
+  var MON_ = ['', 'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  var chip = ev.mo ? '<span class="eb" style="margin:0 8px 0 0;">' + (LANG_ === 'en' ? (MON_[parseInt(ev.mo, 10)] || ev.mo) : esc_(ev.mo) + '월') + '</span>' : '';
   var plan = ev.stat === '계획만 확인'
-    ? ' <span style="display:inline-block;padding:1px 8px;border-radius:9px;font-size:11.5px;font-weight:700;background:#fef7e0;color:#9a6700;vertical-align:2px;">계획만 확인 (개최 기록 없음)</span>' : '';
+    ? ' <span style="display:inline-block;padding:1px 8px;border-radius:9px;font-size:11.5px;font-weight:700;background:#fef7e0;color:#9a6700;vertical-align:2px;">' + t_('계획만 확인 (개최 기록 없음)', 'Planned only (no record it was held)') + '</span>' : '';
   return '<p style="margin:0;padding:9px 0;border-bottom:1px solid #e3dccb;">' + chip + '<b>' + esc_(ev.nm) + '</b>' + plan +
     (meta.length ? '<br><span class="muted" style="font-size:13px;">' + meta.join(' · ') + '</span>' : '') +
     (ev.retro ? '<br><span style="font-size:13px;color:#5B6B85;">' + esc_(ev.retro) + '</span>' : '') + '</p>';
@@ -685,13 +712,13 @@ function renderEvents_() {
   var sections = years.map(function (yr) {
     var rowsHtml = g[yr].map(eventRow_).join('');
     return '<div class="card"><h2><a target="_top" style="color:inherit;text-decoration:none;" href="' +
-      esc_(base ? base + '?page=year&fy=' + yr : '?page=year&fy=' + yr) + '">' + esc_(yr) + '</a>' +
-      ' <span style="font-size:14px;color:var(--mut);font-weight:400;">' + g[yr].length + '건</span></h2>' + rowsHtml + '</div>';
+      esc_((base ? base + '?page=year&fy=' + yr : '?page=year&fy=' + yr) + lq_()) + '">' + esc_(yr) + '</a>' +
+      ' <span style="font-size:14px;color:var(--mut);font-weight:400;">' + g[yr].length + t_('건', ' events') + '</span></h2>' + rowsHtml + '</div>';
   }).join('');
-  var inner = '<h1>행사 목록<br><span>Events</span></h1>' +
-    '<p class="sub">연도별 안수집사회 행사 기록 / Deacons events by year' + (years.length ? ' (' + esc_(years[years.length - 1]) + ' ~ ' + esc_(years[0]) + ', 총 ' + evs.length + '건)' : '') + '</p>' +
-    (evs.length ? sections : '<p>행사 기록이 아직 준비되지 않았습니다.<br>Events are not available yet.</p>') +
-    '<p class="foot">문의 / Contact: ' + esc_(CONTACT_EMAIL) + '</p>';
+  var inner = '<h1>' + t_('행사 목록', 'Events') + '</h1>' +
+    '<p class="sub">' + t_('연도별 안수집사회 행사 기록', 'Deacons events by year') + (years.length ? ' (' + esc_(years[years.length - 1]) + ' ~ ' + esc_(years[0]) + t_(', 총 ', ', ') + evs.length + t_('건)', ' total)') : '') + '</p>' +
+    (evs.length ? sections : '<p>' + t_('행사 기록이 아직 준비되지 않았습니다.', 'Events are not available yet.') + '</p>') +
+    foot_();
   return page_(inner, backBar_(base));
 }
 
@@ -717,18 +744,18 @@ function renderYear_(fy) {
         var nm = o.ko
           ? '<b>' + esc_(o.ko) + '</b>' + (o.en ? ' <span class="en">' + esc_(o.en) + '</span>' : '')
           : '<span class="muted">N/A</span>';
-        return '<p style="margin:0;padding:8px 0;border-bottom:1px solid #e3dccb;"><span class="eb" style="margin:0 8px 0 0;">' + esc_(o.role) + '</span>' + nm + '</p>';
+        return '<p style="margin:0;padding:8px 0;border-bottom:1px solid #e3dccb;"><span class="eb" style="margin:0 8px 0 0;">' + esc_(role_(o.role)) + '</span>' + nm + '</p>';
       }).join('')
     : '<p class="muted" style="margin:0;">N/A</p>';
   var myEvs = evs.filter(function (ev) { return ev.yr === fy; });
   var g = eventsByYear_(myEvs);
-  var evHtml = myEvs.length ? g[fy].map(eventRow_).join('') : '<p class="muted" style="margin:0;">기록된 행사가 없습니다.<br>No events recorded.</p>';
-  var inner = '<h1>' + esc_(fy) + ' 연도 상세<br><span>Year in Detail</span></h1>' +
-    '<p class="muted" style="margin:0 0 14px;"><a target="_top" href="' + esc_(base ? base + '?page=officers' : '?page=officers') + '">임원 소개</a> · ' +
-    '<a target="_top" href="' + esc_(base ? base + '?page=events' : '?page=events') + '">행사 목록</a></p>' +
-    '<div class="card"><h2>임원 <span>/ Officers</span></h2>' + offHtml + '</div>' +
-    '<div class="card"><h2>행사 <span>/ Events</span></h2>' + evHtml + '</div>' +
-    '<p class="foot">문의 / Contact: ' + esc_(CONTACT_EMAIL) + '</p>';
+  var evHtml = myEvs.length ? g[fy].map(eventRow_).join('') : '<p class="muted" style="margin:0;">' + t_('기록된 행사가 없습니다.', 'No events recorded.') + '</p>';
+  var inner = '<h1>' + esc_(fy) + t_(' 연도 상세', ' Year in Detail') + '</h1>' +
+    '<p class="muted" style="margin:0 0 14px;"><a target="_top" href="' + esc_((base ? base + '?page=officers' : '?page=officers') + lq_()) + '">' + t_('임원 소개', 'Officers') + '</a> · ' +
+    '<a target="_top" href="' + esc_((base ? base + '?page=events' : '?page=events') + lq_()) + '">' + t_('행사 목록', 'Events') + '</a></p>' +
+    '<div class="card"><h2>' + t_('임원', 'Officers') + '</h2>' + offHtml + '</div>' +
+    '<div class="card"><h2>' + t_('행사', 'Events') + '</h2>' + evHtml + '</div>' +
+    foot_();
   return page_(inner, backBar_(base));
 }
 
@@ -742,9 +769,9 @@ function isOfficer_(email) {
 
 function renderOfficerOnly_() {
   var base = baseUrl_();
-  var inner = '<h1>임원 전용 자료<br><span>Officers Only</span></h1>' +
-    '<p>이 자료는 현 임원만 보실 수 있습니다.<br>This page is available to current officers only.</p>' +
-    '<p class="muted">문의 / Contact: ' + esc_(CONTACT_EMAIL) + '</p>';
+  var inner = '<h1>' + t_('임원 전용 자료', 'Officers Only') + '</h1>' +
+    '<p>' + t_('이 자료는 현 임원만 보실 수 있습니다.', 'This page is available to current officers only.') + '</p>' +
+    '<p class="muted">' + t_('문의: ', 'Contact: ') + esc_(CONTACT_EMAIL) + '</p>';
   return page_(inner, backBar_(base));
 }
 
@@ -796,22 +823,22 @@ function renderHandover_() {
       items.map(function (t) { return '<p style="margin:0;padding:5px 0 5px 14px;text-indent:-14px;font-size:14.5px;">· ' + esc_(t) + '</p>'; }).join('');
   }
   var cards = handoverData_().map(function (r) {
-    return '<div class="card"><h2>' + esc_(r.role) + '</h2>' +
+    return '<div class="card"><h2>' + esc_(role_(r.role)) + '</h2>' +
       '<p style="margin:0 0 4px;">' + esc_(r.core) + '</p>' +
-      list('연간 주요 업무', r.annual) + list('정기 업무', r.regular) + list('인수인계 시 넘길 것', r.pass) +
-      '<p class="muted" style="margin:10px 0 0;font-size:12.5px;">주요 출처: ' + esc_(r.src) + '</p></div>';
+      list(t_('연간 주요 업무', 'Main Annual Duties'), r.annual) + list(t_('정기 업무', 'Regular Duties'), r.regular) + list(t_('인수인계 시 넘길 것', 'What to Hand Over'), r.pass) +
+      '<p class="muted" style="margin:10px 0 0;font-size:12.5px;">' + t_('주요 출처: ', 'Key sources: ') + esc_(r.src) + '</p></div>';
   }).join('');
-  var common = '<div class="card"><h2>공통 인수인계 <span>/ For All Roles</span></h2>' +
+  var common = '<div class="card"><h2>' + t_('공통 인수인계', 'Common Handover') + '</h2>' +
     ['임원단 공유 드라이브 폴더(안수집사회장단): 운영 계획, 회의록, 회계 파일의 실제 보관처 — 임원 교체 시 접근이 이어져야 한다',
      '교회 이메일 사용 권장: 사역에는 교회 이메일을 쓰도록 권장된 기록이 있다 (전임자의 사역 이메일을 후임자가 이어받을 수 있기 때문)',
      '회원 명단 파일: 연도별 명단 파일이 드라이브에 별도로 유지된다',
      '자료 메모: 회계·서기·회장은 자료가 풍부하고 총무·기획은 보통, 부회장은 자료가 부족해 관계자 확인이 필요하다'].map(function (t) {
       return '<p style="margin:0;padding:5px 0 5px 14px;text-indent:-14px;font-size:14.5px;">· ' + esc_(t) + '</p>';
     }).join('') + '</div>';
-  var inner = '<h1>직책별 인수인계<br><span>Handover by Role</span></h1>' +
-    '<p class="sub">회칙과 지난 회의록·운영 계획에서 확인된 내용만 정리했습니다 / Compiled from the bylaws and past minutes</p>' +
+  var inner = '<h1>' + t_('직책별 인수인계', 'Handover by Role') + '</h1>' +
+    '<p class="sub">' + t_('회칙과 지난 회의록·운영 계획에서 확인된 내용만 정리했습니다', 'Compiled only from the bylaws, past minutes, and operating plans') + '</p>' +
     cards + common +
-    '<p class="foot">문의 / Contact: ' + esc_(CONTACT_EMAIL) + '</p>';
+    foot_();
   return page_(inner, backBar_(base));
 }
 
@@ -821,22 +848,22 @@ function renderResources_() {
   function linkCard(title, sub, url, btn) {
     return '<div class="card"><h2>' + title + '</h2>' +
       '<p class="muted" style="margin:0 0 4px">' + sub + '</p>' +
-      '<a class="btn" target="_top" href="' + esc_(base ? base + url : url) + '">' + btn + '</a></div>';
+      '<a class="btn" target="_top" href="' + esc_((base ? base + url : url) + lq_()) + '">' + btn + '</a></div>';
   }
   var drive1 = 'https://drive.google.com/drive/u/1/folders/0AOmGRFkjLJp0Uk9PVA';
   var drive2 = 'https://drive.google.com/drive/u/1/folders/1xtG57CjpGFjclXyt3fN-d6Teb6gFSqAN';
-  var inner = '<h1>임원용 자료<br><span>Officer Resources</span></h1>' +
-    '<p class="sub">지금까지 구글 드라이브에 모인 모든 자료를 최대한 보기 쉽게 정리한 자료입니다.<br>Everything gathered in Google Drive over the years, organized for officers.</p>' +
-    linkCard('직책별 인수인계 <span>/ Handover</span>', '직책별 핵심 역할과 인계 항목<br>Role duties and handover notes', '?page=handover', '인수인계 보기 / View Handover') +
-    linkCard('연간 운영 · 행사 플레이북 <span>/ Year &amp; Playbook</span>', '연간 고정 일정과 반복 행사 기록<br>Annual rhythm and recurring-event records', '?page=playbook', '플레이북 보기 / View Playbook') +
-    linkCard('신임 임원 첫 30일 체크리스트 <span>/ First 30 Days</span>', '새 임원이 첫 한 달에 챙길 일<br>What new officers do in the first month', '?page=first30', '체크리스트 보기 / View Checklist') +
-    linkCard('역대 행사 <span>/ Past Events</span>', '연도별 전체 행사 기록<br>All recorded events by year', '?page=events', '행사 보기 / View Events') +
-    linkCard('숫자로 보는 안수집사회 <span>/ In Numbers</span>', '기록으로 본 안수집사회<br>The deacons in numbers', '?page=numbers', '숫자 보기 / View Numbers') +
-    '<div class="card"><h2>업무 링크 모음 <span>/ Work Links</span></h2>' +
-    '<p class="muted" style="margin:0 0 4px">임원 업무에 쓰는 공유 폴더<br>Shared folders for officer work</p>' +
-    '<a class="btn" target="_blank" href="' + drive1 + '">안수집사회 공유 드라이브 / Deacons Drive</a>' +
-    '<a class="btn" target="_blank" href="' + drive2 + '">안수집사회장단 폴더 / Officers Folder</a></div>' +
-    '<p class="foot">문의 / Contact: ' + esc_(CONTACT_EMAIL) + '</p>';
+  var inner = '<h1>' + t_('임원용 자료', 'Officer Resources') + '</h1>' +
+    '<p class="sub">' + t_('지금까지 구글 드라이브에 모인 모든 자료를 최대한 보기 쉽게 정리한 자료입니다.', 'Everything gathered in Google Drive over the years, organized for officers.') + '</p>' +
+    linkCard(t_('직책별 인수인계', 'Handover'), t_('직책별 핵심 역할과 인계 항목', 'Role duties and handover notes'), '?page=handover', t_('인수인계 보기', 'View Handover')) +
+    linkCard(t_('연간 운영 · 행사 플레이북', 'Year & Playbook'), t_('연간 고정 일정과 반복 행사 기록', 'Annual rhythm and recurring-event records'), '?page=playbook', t_('플레이북 보기', 'View Playbook')) +
+    linkCard(t_('신임 임원 첫 30일 체크리스트', 'First 30 Days'), t_('새 임원이 첫 한 달에 챙길 일', 'What new officers do in the first month'), '?page=first30', t_('체크리스트 보기', 'View Checklist')) +
+    linkCard(t_('역대 행사', 'Past Events'), t_('연도별 전체 행사 기록', 'All recorded events by year'), '?page=events', t_('행사 보기', 'View Events')) +
+    linkCard(t_('숫자로 보는 안수집사회', 'In Numbers'), t_('기록으로 본 안수집사회', 'The deacons in numbers'), '?page=numbers', t_('숫자 보기', 'View Numbers')) +
+    '<div class="card"><h2>' + t_('업무 링크 모음', 'Work Links') + '</h2>' +
+    '<p class="muted" style="margin:0 0 4px">' + t_('임원 업무에 쓰는 공유 폴더', 'Shared folders for officer work') + '</p>' +
+    '<a class="btn" target="_blank" href="' + drive1 + '">' + t_('안수집사회 공유 드라이브', 'Deacons Shared Drive') + '</a>' +
+    '<a class="btn" target="_blank" href="' + drive2 + '">' + t_('안수집사회장단 폴더', 'Officers Folder') + '</a></div>' +
+    foot_();
   return page_(inner, backBar_(base));
 }
 
@@ -850,7 +877,7 @@ function renderNumbers_() {
     return '<div style="display:flex;align-items:center;gap:8px;font-size:12.5px;padding:2.5px 0;">' +
       '<span style="min-width:52px;color:var(--mut);">' + esc_(y) + '</span>' +
       '<span style="display:inline-block;height:12px;border-radius:6px;background:#2E5E4E;width:' + (byYr[y] * 9) + 'px;"></span>' +
-      '<b>' + byYr[y] + '건</b></div>';
+      '<b>' + byYr[y] + t_('건', '') + '</b></div>';
   }).join('');
   function num(v, l, s) {
     return '<div style="background:#fff;border:1px solid #e7e0cd;border-radius:16px;padding:16px 14px;">' +
@@ -862,27 +889,28 @@ function renderNumbers_() {
     return '<p style="margin:0;padding:7px 0;border-bottom:1px solid #e3dccb;font-size:14px;">' + a +
       '<b style="float:right;">' + b + '</b></p>';
   }
-  var inner = '<h1>숫자로 보는 안수집사회<br><span>In Numbers</span></h1>' +
-    '<p class="sub">기록으로 남은 안수집사회의 발자취를 숫자로 정리했습니다</p>' +
+  var cnt = t_('회', ' times');
+  var inner = '<h1>' + t_('숫자로 보는 안수집사회', 'In Numbers') + '</h1>' +
+    '<p class="sub">' + t_('기록으로 남은 안수집사회의 발자취를 숫자로 정리했습니다', 'The deacons in numbers, from the records') + '</p>' +
     '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px;">' +
-    num('94명', '현재 안수집사', 'FY2027 전체 명단 기준') +
-    num('15년', '남아 있는 임원 기록', 'FY2013 - FY2027') +
-    num('82명', '역대 임원 연인원', '15개 연도 임원 명단 합계') +
-    num('8명', '역대 회장', '연임 포함 연인원 15명') +
-    num(evs.length + '건', '기록된 행사', '2013년부터 2027년까지') +
-    num('58건', '회고가 남은 행사', '행사 기록의 84%') +
+    num(t_('94명', '94'), t_('현재 안수집사', 'Current Deacons'), t_('FY2027 전체 명단 기준', 'FY2027 full roster')) +
+    num(t_('15년', '15 yrs'), t_('남아 있는 임원 기록', 'Years of Officer Records'), 'FY2013 - FY2027') +
+    num(t_('82명', '82'), t_('역대 임원 연인원', 'Officer Terms in Total'), t_('15개 연도 임원 명단 합계', 'Sum of 15 yearly rosters')) +
+    num(t_('8명', '8'), t_('역대 회장', 'Past Presidents'), t_('연임 포함 연인원 15명', '15 terms including re-elections')) +
+    num(t_(evs.length + '건', String(evs.length)), t_('기록된 행사', 'Recorded Events'), t_('2013년부터 2027년까지', 'From 2013 to 2027')) +
+    num(t_('58건', '58'), t_('회고가 남은 행사', 'Events with Notes'), t_('행사 기록의 84%', '84% of event records')) +
     '</div>' +
-    '<div class="card"><h2>연도별 행사 수</h2>' + bars +
-    '<p class="muted" style="font-size:12.5px;margin:8px 0 0;">가장 바쁜 해는 FY2026 (14건), 그 다음이 FY2025 (12건)입니다.</p></div>' +
-    '<div class="card"><h2>자주 반복된 행사</h2>' +
-    row('당회와의 만찬·만남', '6회') + row('영성수련회', '5회') + row('전교인 함께 걷기', '3회') +
-    row('피크닉', '3회') + row('Fall Family Festival', '3회') + row('특송', '3회') + '</div>' +
-    '<div class="card"><h2>가장 오래 섬긴 임원</h2>' +
-    row('윤필홍 (서기·부회장·회장)', '6회 역임') + row('김현준', '4회 역임') + row('김진국 · 김기천 · 신동의', '각 3회 역임') + '</div>' +
-    '<div class="card"><h2>회계로 본 FY2026</h2>' +
-    row('수입', '$5,410.00') + row('지출', '$6,946.52') + row('잔액 (2026.9.17 기준)', '$1,433.01') +
-    '<p class="muted" style="font-size:12.5px;margin:8px 0 0;">장부 시작 (2022.10.1) $2,109.77에서 이어진 기록입니다. 자세한 내역은 회계 보고서에 있습니다.</p></div>' +
-    '<p class="foot">문의 / Contact: ' + esc_(CONTACT_EMAIL) + '</p>';
+    '<div class="card"><h2>' + t_('연도별 행사 수', 'Events by Year') + '</h2>' + bars +
+    '<p class="muted" style="font-size:12.5px;margin:8px 0 0;">' + t_('가장 바쁜 해는 FY2026 (14건), 그 다음이 FY2025 (12건)입니다.', 'The busiest year was FY2026 (14 events), then FY2025 (12).') + '</p></div>' +
+    '<div class="card"><h2>' + t_('자주 반복된 행사', 'Most Repeated Events') + '</h2>' +
+    row(t_('당회와의 만찬·만남', 'Meetings with the Session'), '6' + cnt) + row(t_('영성수련회', 'Spiritual Retreat'), '5' + cnt) + row(t_('전교인 함께 걷기', 'All-Church Walk'), '3' + cnt) +
+    row(t_('피크닉', 'Picnic'), '3' + cnt) + row('Fall Family Festival', '3' + cnt) + row(t_('특송', 'Special Music'), '3' + cnt) + '</div>' +
+    '<div class="card"><h2>' + t_('가장 오래 섬긴 임원', 'Longest-Serving Officers') + '</h2>' +
+    row(t_('윤필홍 (서기·부회장·회장)', 'Phil Hong Yoon (Secretary, VP, President)'), t_('6회 역임', '6 terms')) + row(t_('김현준', 'Christopher Kim'), t_('4회 역임', '4 terms')) + row(t_('김진국 · 김기천 · 신동의', 'Jin Kim, Kichun Kim, Dong-ui Shin'), t_('각 3회 역임', '3 terms each')) + '</div>' +
+    '<div class="card"><h2>' + t_('회계로 본 FY2026', 'FY2026 Finances') + '</h2>' +
+    row(t_('수입', 'Income'), '$5,410.00') + row(t_('지출', 'Expenses'), '$6,946.52') + row(t_('잔액 (2026.9.17 기준)', 'Balance (as of Sep 17, 2026)'), '$1,433.01') +
+    '<p class="muted" style="font-size:12.5px;margin:8px 0 0;">' + t_('장부 시작 (2022.10.1) $2,109.77에서 이어진 기록입니다. 자세한 내역은 회계 보고서에 있습니다.', 'The ledger began Oct 1, 2022 at $2,109.77. See the Financial Report for details.') + '</p></div>' +
+    foot_();
   return page_(inner, backBar_(base));
 }
 
@@ -925,11 +953,11 @@ function renderFirst30_() {
     '[].forEach.call(document.querySelectorAll(".f30"),function(cb){var i=cb.getAttribute("data-i");' +
     'if(saved[i])cb.checked=true;' +
     'cb.addEventListener("change",function(){saved[i]=cb.checked?1:0;try{localStorage.setItem(KEY,JSON.stringify(saved));}catch(e){}});});})();</script>';
-  var inner = '<h1>신임 임원 첫 30일<br><span>First 30 Days Checklist</span></h1>' +
-    '<p class="sub">총회 직후부터 10월 중순까지, 주차별 할 일 / From the general assembly through mid-October</p>' +
+  var inner = '<h1>' + t_('신임 임원 첫 30일', 'First 30 Days') + '</h1>' +
+    '<p class="sub">' + t_('총회 직후부터 10월 중순까지, 주차별 할 일', 'Week by week, from the general assembly through mid-October') + '</p>' +
     cards +
-    '<p class="muted" style="font-size:13px;">체크 상태는 이 기기에만 저장됩니다. 근거: 회칙(제7조·제10조·제11조), FY2027 임원 회의록(2026-09-21)의 후속 조치, 지난 연도 운영 패턴.</p>' +
-    '<p class="foot">문의 / Contact: ' + esc_(CONTACT_EMAIL) + '</p>' + script;
+    '<p class="muted" style="font-size:13px;">' + t_('체크 상태는 이 기기에만 저장됩니다. 근거: 회칙(제7조·제10조·제11조), FY2027 임원 회의록(2026-09-21)의 후속 조치, 지난 연도 운영 패턴.', 'Checkmarks are stored on this device only. Sources: bylaws (Articles 7, 10, 11), FY2027 officers meeting follow-ups (Sep 21, 2026), past years patterns.') + '</p>' +
+    foot_() + script;
   return page_(inner, backBar_(base));
 }
 
@@ -966,16 +994,18 @@ function renderPlaybookFull_() {
     if (ev.place) meta.push(esc_(ev.place));
     if (ev.scale) meta.push(esc_(ev.scale));
     if (ev.budget) meta.push(esc_(ev.budget));
+    var MON2_ = ['', 'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
     return '<p style="margin:0;padding:8px 0;border-bottom:1px solid #e3dccb;">' +
-      '<span class="eb" style="margin:0 8px 0 0;">' + esc_(ev.yr) + (ev.mo ? ' · ' + esc_(ev.mo) + '월' : '') + '</span>' +
+      '<span class="eb" style="margin:0 8px 0 0;">' + esc_(ev.yr) + (ev.mo ? ' · ' + (LANG_ === 'en' ? (MON2_[parseInt(ev.mo, 10)] || ev.mo) : esc_(ev.mo) + '월') : '') + '</span>' +
       '<b>' + esc_(ev.nm) + '</b>' +
-      (ev.stat === '계획만 확인' ? ' <span style="display:inline-block;padding:1px 8px;border-radius:9px;font-size:11.5px;font-weight:700;background:#fef7e0;color:#9a6700;">계획만 확인</span>' : '') +
+      (ev.stat === '계획만 확인' ? ' <span style="display:inline-block;padding:1px 8px;border-radius:9px;font-size:11.5px;font-weight:700;background:#fef7e0;color:#9a6700;">' + t_('계획만 확인', 'Planned only') + '</span>' : '') +
       (meta.length ? '<br><span class="muted" style="font-size:13px;">' + meta.join(' · ') + '</span>' : '') +
       (ev.retro ? '<br><span style="font-size:13px;color:#5B6B85;">' + esc_(ev.retro) + '</span>' : '') + '</p>';
   }
   var cards = groups.filter(function (g) { return g.list.length >= 2; }).map(function (g) {
     var rows = g.list.slice().sort(function (a, b) { return a.yr < b.yr ? 1 : -1; }).map(yrRow).join('');
-    return '<div class="card"><h2>' + esc_(g.title) + ' <span style="font-size:14px;color:var(--mut);font-weight:400;">' + g.list.length + '회 기록</span></h2>' + rows + '</div>';
+    var THEME_EN_ = { '영성수련회': 'Spiritual Retreat', '전교인 함께 걷기': 'All-Church Walk', '안수집사 피크닉': 'Deacons Picnic', '당회와의 만찬·식사': 'Meals with the Session', '교회 설립기념 나눔': 'Church Anniversary Sharing', '신년 특송': 'New Year Special Music', '바자회': 'Bazaar', '노숙자 섬김': 'Homeless Outreach' };
+    return '<div class="card"><h2>' + esc_(LANG_ === 'en' ? (THEME_EN_[g.title] || g.title) : g.title) + ' <span style="font-size:14px;color:var(--mut);font-weight:400;">' + g.list.length + t_('회 기록', ' records') + '</span></h2>' + rows + '</div>';
   }).join('');
   var single = groups.filter(function (g) { return g.list.length === 1; });
   single.forEach(function (g) { rest.push(g.list[0]); });
@@ -995,18 +1025,19 @@ function renderPlaybookFull_() {
     ['8월', '고정 일정 없음'],
     ['9월', '정기총회 (결산 보고 · 회장 선출) · 영성수련회 · 회계 마감']
   ];
+  var MON3_ = { '10월': 'Oct', '11월': 'Nov', '12월': 'Dec', '1월': 'Jan', '2월': 'Feb', '3월': 'Mar', '4월': 'Apr', '5월': 'May', '6월': 'Jun', '7월': 'Jul', '8월': 'Aug', '9월': 'Sep' };
   var fixedHtml = FIXED.map(function (f) {
     return '<div style="display:flex;gap:10px;padding:7px 0;border-top:1px solid #E8F2FF;font-size:13.5px;">' +
-      '<b style="min-width:34px;">' + f[0] + '</b><span>' + f[1] + '</span></div>';
+      '<b style="min-width:34px;">' + (LANG_ === 'en' ? (MON3_[f[0]] || f[0]) : f[0]) + '</b><span>' + (LANG_ === 'en' && f[1] === '고정 일정 없음' ? 'No fixed events' : f[1]) + '</span></div>';
   }).join('');
-  var inner = '<h1>연간 운영 · 행사 플레이북<br><span>Year &amp; Events Playbook</span></h1>' +
-    '<p class="sub">위에는 매년 반복되는 고정 일정, 아래에는 반복 행사별 지난 기록입니다</p>' +
-    '<div style="background:#DCE9FB;color:#14315E;border-radius:14px;padding:11px 14px;font-weight:800;font-size:15px;margin:14px 0 10px;">연간 고정 일정 (10월 - 9월)</div>' +
+  var inner = '<h1>' + t_('연간 운영 · 행사 플레이북', 'Year & Events Playbook') + '</h1>' +
+    '<p class="sub">' + t_('위에는 매년 반복되는 고정 일정, 아래에는 반복 행사별 지난 기록입니다', 'Fixed annual schedule on top; recurring-event records below') + '</p>' +
+    '<div style="background:#DCE9FB;color:#14315E;border-radius:14px;padding:11px 14px;font-weight:800;font-size:15px;margin:14px 0 10px;">' + t_('연간 고정 일정 (10월 - 9월)', 'Annual Fixed Schedule (Oct - Sep)') + '</div>' +
     '<div class="card">' + fixedHtml + '</div>' +
-    '<div style="background:#DFF2E4;color:#14532D;border-radius:14px;padding:11px 14px;font-weight:800;font-size:15px;margin:16px 0 10px;">행사 플레이북 (반복 행사 기록)</div>' +
+    '<div style="background:#DFF2E4;color:#14532D;border-radius:14px;padding:11px 14px;font-weight:800;font-size:15px;margin:16px 0 10px;">' + t_('행사 플레이북 (반복 행사 기록)', 'Events Playbook (Recurring Events)') + '</div>' +
     cards +
-    '<div class="card"><h2>그 밖의 행사 <span style="font-size:14px;color:var(--mut);font-weight:400;">' + rest.length + '건</span></h2>' + restHtml + '</div>' +
-    '<p class="foot">문의 / Contact: ' + esc_(CONTACT_EMAIL) + '</p>';
+    '<div class="card"><h2>' + t_('그 밖의 행사', 'Other Events') + ' <span style="font-size:14px;color:var(--mut);font-weight:400;">' + rest.length + t_('건', ' events') + '</span></h2>' + restHtml + '</div>' +
+    foot_();
   return page_(inner, backBar_(base));
 }
 
@@ -1028,16 +1059,16 @@ function loadReport_() {
 function reportPage_(fromDash) {
   var base = baseUrl_();
   var back = !fromDash ? '' : '<div style="background:#1b2a4a;padding:10px 14px;font-family:sans-serif;font-size:14px">' +
-    '<a target="_top" style="color:#fff;text-decoration:none" href="' + esc_(base) + '">&larr; 대시보드 / Dashboard</a></div>';
+    '<a target="_top" style="color:#fff;text-decoration:none" href="' + esc_(base + (LANG_ === 'en' ? '?lang=en' : '')) + '">' + t_('&larr; 대시보드', '&larr; Dashboard') + '</a></div>';
   var html;
   try {
     html = loadReport_();
     if (!html) {
-      return wrap_(page_('<h1>회계 보고서<br><span>Financial Report</span></h1><p>보고서가 아직 준비되지 않았습니다.<br>The report is not available yet.</p>', backBar_(base)));
+      return wrap_(page_('<h1>' + t_('회계 보고서', 'Financial Report') + '</h1><p>' + t_('보고서가 아직 준비되지 않았습니다.', 'The report is not available yet.') + '</p>', backBar_(base)));
     }
   } catch (err) {
     console.error('report failed: ' + err);
-    return wrap_(page_('<h1>회계 보고서<br><span>Financial Report</span></h1><p>보고서를 불러오지 못했습니다. ' + esc_(CONTACT_EMAIL) + ' 로 알려 주세요.<br>Could not load the report.</p>', backBar_(base)));
+    return wrap_(page_('<h1>' + t_('회계 보고서', 'Financial Report') + '</h1><p>' + t_('보고서를 불러오지 못했습니다. ', 'Could not load the report. Please contact ') + esc_(CONTACT_EMAIL) + t_(' 로 알려 주세요.', '.') + '</p>', backBar_(base)));
   }
   if (/<body[^>]*>/i.test(html)) {
     html = html.replace(/<body[^>]*>/i, function (m) { return m + back; });
