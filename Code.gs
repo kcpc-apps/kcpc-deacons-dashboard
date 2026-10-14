@@ -272,6 +272,12 @@ function page_(inner, top) {
 
 function renderDenied_(email) {
   var c = esc_(CONTACT_EMAIL);
+  var offList = '';
+  try {
+    offList = readOfficers_().filter(function (o) { return o.em; }).map(function (o) {
+      return esc_(o.role) + ' ' + esc_(o.ko) + ' · ' + esc_(o.em);
+    }).join('<br>');
+  } catch (err) {}
   var isKcpc = email && /@kcpc\.org$/i.test(email);
   var hr = '<hr style="border:none;border-top:1px solid var(--line);margin:28px 0;">';
 
@@ -285,20 +291,26 @@ function renderDenied_(email) {
   var ko, en;
   if (isKcpc) {
     ko = '<h1>안수집사회 회원 전용 페이지입니다</h1>' +
-      '<p>안수집사님인데 접속이 되지 않는다면 <b>' + c + '</b> 로 연락해 주세요.</p>' +
+      '<p>교회 계정으로 로그인했는데도 안 되면 명단에 등록이 안 된 경우입니다. 임원단에게 문의해 주세요.</p>' +
+      (offList ? '<p style="line-height:1.9;">' + offList + '</p>' : '') +
+      '<p>그룹 메일: <b>' + c + '</b></p>' +
       '<p class="foot">접속 시도는 기록됩니다.</p>';
     en = '<h1>This page is for Ordained Deacons members only</h1>' +
-      '<p>If you are an Ordained Deacon and cannot access this page, please contact <b>' + c + '</b>.</p>' +
+      '<p>If you signed in with your church account and still cannot get in, your account is not on the list yet. Please contact the officers.</p>' +
+      (offList ? '<p style="line-height:1.9;">' + offList + '</p>' : '') +
+      '<p>Group email: <b>' + c + '</b></p>' +
       '<p class="foot">Access attempts are logged.</p>';
   } else {
     ko = '<h1>kcpc.org 계정을 가진 안수집사회 회원만 보실 수 있습니다</h1>' +
       '<p>교회 계정(kcpc.org)으로 로그인한 뒤 다시 접속해 주세요.</p>' +
+      '<p>교회 계정이 없으신 안수집사님은 임원단 그룹 메일 <b>' + c + '</b> 로 문의해 주세요.</p>' +
       '<p>1. 위 \u2018Switch Google account\u2019를 눌러 교회 계정(kcpc.org)으로 전환하세요.<br>' +
       '2. 이 페이지로 돌아와 \u2018Try again\u2019을 눌러주세요.</p>' +
       '<p>문의: <b>' + c + '</b></p>' +
       '<p class="foot">접속 시도는 기록됩니다.</p>';
     en = '<h1>Only ordained deacons with a kcpc.org account can view this page</h1>' +
       '<p>Please sign in with your church account (kcpc.org) and try again.</p>' +
+      '<p>If you are an ordained deacon without a church account, please contact the officers at <b>' + c + '</b>.</p>' +
       '<p>Contact: <b>' + c + '</b></p>' +
       '<p class="foot">Access attempts are logged.</p>';
   }
@@ -788,9 +800,9 @@ function handoverData_() {
       pass: ['회칙 파일 (전임에게 전달받아 임원진에게 공유한 실례가 있다)', '임원단 공유 드라이브 폴더(안수집사회장단) 접근과 전년도 운영 계획·회의록 위치', '당회/교역자 측 연락 창구 명단 (이름·역할 기준, 연락처 자체는 대면 인계)', '진행 중이거나 미결인 현안 목록 (정해진 양식은 없음)'],
       src: '회칙 / FY2027 임원 회의록 (2026-09-21) / FY2025·FY2026 임원 회의록' },
     { role: '부회장', core: '회장을 보좌하며 회장 유고 시 그 직무를 대행한다 (회칙 제8조)',
-      annual: ['자료 부족 — 연 단위로 부회장에게 배정된 고유 업무는 회의록에서 확인되지 않는다', 'FY2021에는 부회장이 공석이었고, FY2022 임시총회에서 부회장 대행 관련 규정을 다룬 기록이 있다'],
-      regular: ['임원회 폐회 기도 담당이 반복적으로 확인된다 (관행으로 보이며 명문화된 규정은 아니다)', '그 외 정기 업무: 자료 없음'],
-      pass: ['자료 없음 — 부회장 고유의 문서·계정·담당표가 회의록에 등장하지 않는다. 실제 실무 범위는 관계자 확인이 필요하다'],
+      annual: ['연 단위로 부회장에게 배정된 고유 업무는 회의록에서 확인되지 않는다 (회칙상 역할은 회장 보좌와 유고 시 직무 대행이다)', 'FY2021에는 부회장이 공석이었고, FY2022 임시총회에서 부회장 대행 관련 규정을 다룬 기록이 있다'],
+      regular: ['임원회 폐회 기도 담당이 반복적으로 확인된다 (관행으로 보이며 명문화된 규정은 아니다)', '그 외 정기 업무는 회의록에 별도로 기록돼 있지 않다'],
+      pass: ['부회장 고유의 문서·계정·담당표는 회의록에 등장하지 않는다. 실제 실무 범위는 관계자 확인이 필요하다'],
       src: '회칙 / FY2025 임원회의록 (14차) / FY2026 임원 회의록 (1차)' },
     { role: '총무', core: '각종 회의에서 의결된 사항을 시행한다 (회칙 제8조). 실제로는 행사 실무와 회원 공지의 실행 창구다',
       annual: ['10-11월: 교회 대형 행사(기공식 등) 현장 실무 — 표지판·안내 지도 제작, 안내 요원 배치', '1월: 정기모임 + 당회 연찬회 준비 담당', '4-6월: 하이킹 등 친교 행사 담당, 피크닉/신임 안수집사 환영식 실무', '수시: 교회 행사 봉사 담당자 배정 (주차장 현장 안내 봉사 등)'],
@@ -832,7 +844,7 @@ function renderHandover_() {
     ['임원단 공유 드라이브 폴더(안수집사회장단): 운영 계획, 회의록, 회계 파일의 실제 보관처 — 임원 교체 시 접근이 이어져야 한다',
      '교회 이메일 사용 권장: 사역에는 교회 이메일을 쓰도록 권장된 기록이 있다 (전임자의 사역 이메일을 후임자가 이어받을 수 있기 때문)',
      '회원 명단 파일: 연도별 명단 파일이 드라이브에 별도로 유지된다',
-     '자료 메모: 회계·서기·회장은 자료가 풍부하고 총무·기획은 보통, 부회장은 자료가 부족해 관계자 확인이 필요하다'].map(function (t) {
+     '자료 메모: 회계·서기·회장은 자료가 풍부하고 총무·기획은 보통, 부회장은 회의록 기록이 적어 관계자 확인이 필요하다'].map(function (t) {
       return '<p style="margin:0;padding:5px 0 5px 14px;text-indent:-14px;font-size:14.5px;">· ' + esc_(t) + '</p>';
     }).join('') + '</div>';
   var inner = '<h1>' + t_('직책별 인수인계', 'Handover by Role') + '</h1>' +
@@ -854,9 +866,9 @@ function renderResources_() {
   var drive2 = 'https://drive.google.com/drive/u/1/folders/1xtG57CjpGFjclXyt3fN-d6Teb6gFSqAN';
   var inner = '<h1>' + t_('임원용 자료', 'Officer Resources') + '</h1>' +
     '<p class="sub">' + t_('지금까지 구글 드라이브에 모인 모든 자료를 최대한 보기 쉽게 정리한 자료입니다.', 'Everything gathered in Google Drive over the years, organized for officers.') + '</p>' +
+    linkCard(t_('신임 임원 첫 30일 체크리스트', 'First 30 Days'), t_('새 임원이 첫 한 달에 챙길 일', 'What new officers do in the first month'), '?page=first30', t_('체크리스트 보기', 'View Checklist')) +
     linkCard(t_('직책별 인수인계', 'Handover'), t_('직책별 핵심 역할과 인계 항목', 'Role duties and handover notes'), '?page=handover', t_('인수인계 보기', 'View Handover')) +
     linkCard(t_('연간 운영 · 행사 플레이북', 'Year & Playbook'), t_('연간 고정 일정과 반복 행사 기록', 'Annual rhythm and recurring-event records'), '?page=playbook', t_('플레이북 보기', 'View Playbook')) +
-    linkCard(t_('신임 임원 첫 30일 체크리스트', 'First 30 Days'), t_('새 임원이 첫 한 달에 챙길 일', 'What new officers do in the first month'), '?page=first30', t_('체크리스트 보기', 'View Checklist')) +
     linkCard(t_('역대 행사', 'Past Events'), t_('연도별 전체 행사 기록', 'All recorded events by year'), '?page=events', t_('행사 보기', 'View Events')) +
     linkCard(t_('숫자로 보는 안수집사회', 'In Numbers'), t_('기록으로 본 안수집사회', 'The deacons in numbers'), '?page=numbers', t_('숫자 보기', 'View Numbers')) +
     '<div class="card"><h2>' + t_('업무 링크 모음', 'Work Links') + '</h2>' +
@@ -897,11 +909,11 @@ function renderNumbers_() {
     num(t_('15년', '15 yrs'), t_('남아 있는 임원 기록', 'Years of Officer Records'), 'FY2013 - FY2027') +
     num(t_('82명', '82'), t_('역대 임원 연인원', 'Officer Terms in Total'), t_('15개 연도 임원 명단 합계', 'Sum of 15 yearly rosters')) +
     num(t_('8명', '8'), t_('역대 회장', 'Past Presidents'), t_('연임 포함 연인원 15명', '15 terms including re-elections')) +
-    num(t_(evs.length + '건', String(evs.length)), t_('기록된 행사', 'Recorded Events'), t_('2013년부터 2027년까지', 'From 2013 to 2027')) +
+    num(t_(evs.length + '건', String(evs.length)), t_('기록된 행사', 'Recorded Events'), t_('FY2013부터 FY2027까지', 'From FY2013 to FY2027')) +
     num(t_('58건', '58'), t_('회고가 남은 행사', 'Events with Notes'), t_('행사 기록의 84%', '84% of event records')) +
     '</div>' +
     '<div class="card"><h2>' + t_('연도별 행사 수', 'Events by Year') + '</h2>' + bars +
-    '<p class="muted" style="font-size:12.5px;margin:8px 0 0;">' + t_('가장 바쁜 해는 FY2026 (14건), 그 다음이 FY2025 (12건)입니다.', 'The busiest year was FY2026 (14 events), then FY2025 (12).') + '</p></div>' +
+    '<p class="muted" style="font-size:12.5px;margin:8px 0 0;">' + t_('가장 바쁜 해는 FY2026 (14건), 그 다음이 FY2025 (12건)입니다. 이 숫자는 안수집사회 공유 폴더에서 찾은 자료만으로 집계했습니다. 오래된 해일수록 남은 기록이 적어 행사 수가 적게 보일 수 있습니다.', 'The busiest year was FY2026 (14 events), then FY2025 (12). Counts come only from materials found in the deacons shared folder. Older years have fewer surviving records, so their counts look smaller.') + '</p></div>' +
     '<div class="card"><h2>' + t_('자주 반복된 행사', 'Most Repeated Events') + '</h2>' +
     row(t_('당회와의 만찬·만남', 'Meetings with the Session'), '6' + cnt) + row(t_('영성수련회', 'Spiritual Retreat'), '5' + cnt) + row(t_('전교인 함께 걷기', 'All-Church Walk'), '3' + cnt) +
     row(t_('피크닉', 'Picnic'), '3' + cnt) + row('Fall Family Festival', '3' + cnt) + row(t_('특송', 'Special Music'), '3' + cnt) + '</div>' +
@@ -1014,15 +1026,10 @@ function renderPlaybookFull_() {
   var FIXED = [
     ['10월', '취임 · 첫 임원회 · 임시총회 (사업계획·회비 확정) · Fall Family Festival'],
     ['11월', '추수감사 모임 · 교회 설립기념 나눔 봉사'],
-    ['12월', '고정 일정 없음'],
     ['1월', '신년 모임 · 당회와의 만찬회 · 분기 회계 보고'],
-    ['2월', '고정 일정 없음'],
-    ['3월', '고정 일정 없음'],
     ['4월', '정기모임 · 분기 회계 보고'],
-    ['5월', '전교인 함께 걷기'],
+    ['5월', '전교인 함께 걷기 · 당회 만찬회 (당회 초대, 5-6월)'],
     ['6월', '피크닉 · 신임 안수집사 환영식 · 분기 회계 보고'],
-    ['7월', '고정 일정 없음'],
-    ['8월', '고정 일정 없음'],
     ['9월', '정기총회 (결산 보고 · 회장 선출) · 영성수련회 · 회계 마감']
   ];
   var MON3_ = { '10월': 'Oct', '11월': 'Nov', '12월': 'Dec', '1월': 'Jan', '2월': 'Feb', '3월': 'Mar', '4월': 'Apr', '5월': 'May', '6월': 'Jun', '7월': 'Jul', '8월': 'Aug', '9월': 'Sep' };
