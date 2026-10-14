@@ -142,11 +142,47 @@ function doGet(e) {
     writeLog_(email, 'OFFICERS_VIEW');
     return wrap_(renderOfficers_(email));
   } else if (page === 'events') {
-    writeLog_(email, 'EVENTS_VIEW');
-    return wrap_(renderEvents_());
+    if (isOfficer_(email)) {
+      writeLog_(email, 'EVENTS_VIEW');
+      return wrap_(renderEvents_());
+    }
+    writeLog_(email, 'EVENTS_DENIED');
+    return wrap_(renderOfficerOnly_());
   } else if (page === 'year') {
-    writeLog_(email, 'YEAR_VIEW');
-    return wrap_(renderYear_((e && e.parameter && e.parameter.fy) || ''));
+    if (isOfficer_(email)) {
+      writeLog_(email, 'YEAR_VIEW');
+      return wrap_(renderYear_((e && e.parameter && e.parameter.fy) || ''));
+    }
+    writeLog_(email, 'YEAR_DENIED');
+    return wrap_(renderOfficerOnly_());
+  } else if (page === 'resources') {
+    if (isOfficer_(email)) {
+      writeLog_(email, 'RESOURCES_VIEW');
+      return wrap_(renderResources_());
+    }
+    writeLog_(email, 'RESOURCES_DENIED');
+    return wrap_(renderOfficerOnly_());
+  } else if (page === 'playbook') {
+    if (isOfficer_(email)) {
+      writeLog_(email, 'PLAYBOOK_VIEW');
+      return wrap_(renderPlaybookFull_());
+    }
+    writeLog_(email, 'PLAYBOOK_DENIED');
+    return wrap_(renderOfficerOnly_());
+  } else if (page === 'first30') {
+    if (isOfficer_(email)) {
+      writeLog_(email, 'FIRST30_VIEW');
+      return wrap_(renderFirst30_());
+    }
+    writeLog_(email, 'FIRST30_DENIED');
+    return wrap_(renderOfficerOnly_());
+  } else if (page === 'numbers') {
+    if (isOfficer_(email)) {
+      writeLog_(email, 'NUMBERS_VIEW');
+      return wrap_(renderNumbers_());
+    }
+    writeLog_(email, 'NUMBERS_DENIED');
+    return wrap_(renderOfficerOnly_());
   } else if (page === 'handover') {
     if (isOfficer_(email)) {
       writeLog_(email, 'HANDOVER_VIEW');
@@ -256,9 +292,9 @@ function renderDenied_(email) {
     '<p class="muted" style="margin:0 0 4px">현재 임원과 역대 임원<br>Current and past officers</p>' +
     '<a class="btn" target="_top" href="' + esc_(base ? base + '?page=officers' : '?page=officers') + '">임원 소개 보기 / View Officers</a></div>';
   var handoverCard = isOfficer_(email)
-    ? '<div class="card"><h2>직책별 인수인계 <span>/ Handover</span></h2>' +
-      '<p class="muted" style="margin:0 0 4px">직책별 핵심 역할과 인계 항목 (임원 전용)<br>Role duties and handover notes (officers only)</p>' +
-      '<a class="btn" target="_top" href="' + esc_(base ? base + '?page=handover' : '?page=handover') + '">인수인계 보기 / View Handover</a></div>'
+    ? '<div class="card"><h2>임원용 자료 <span>/ Officer Resources</span></h2>' +
+      '<p class="muted" style="margin:0 0 4px">임원을 위한 자료 모음 (임원 전용)<br>Resources for officers (officers only)</p>' +
+      '<a class="btn" target="_top" href="' + esc_(base ? base + '?page=resources' : '?page=resources') + '">자료 보기 / View Resources</a></div>'
     : '';
   return page_(
     '<span class="eb">FY2027 ORDAINED DEACONS</span>' +
@@ -525,7 +561,6 @@ function renderOfficers_(email) {
   years = years.filter(function (yr) {
     return byYear[yr].some(function (o) { return !!o.ko; });
   });
-  var evByYear = eventsByYear_(readEvents_());
   var cfCards = years.map(function (yr, idx) {
     var rowsHtml = byYear[yr].slice().sort(function (a, b) {
       return (roleOrder[a.role] || 9) - (roleOrder[b.role] || 9);
@@ -536,16 +571,11 @@ function renderOfficers_(email) {
       return '<p style="margin:0;padding:8px 0;border-bottom:1px solid #e3dccb;">' +
         '<span class="eb" style="margin:0 8px 0 0;">' + esc_(o.role) + '</span>' + nm + '</p>';
     }).join('');
-    var evs = evByYear[yr] || [];
-    var evHtml = evs.length
-      ? evs.map(eventRow_).join('')
-      : '<p class="muted" style="margin:0;">기록된 행사가 없습니다.<br>No events recorded.</p>';
     var named = byYear[yr].filter(function (o) { return !!o.ko; }).length;
     return '<div class="cfcard" data-i="' + idx + '"><div class="cfscroll">' +
       '<span style="display:inline-block;background:#1b2a4a;color:#fff;font-weight:700;border-radius:8px;padding:5px 13px;font-size:16px;">' + esc_(yr) + '</span>' +
-      ' <span class="muted" style="font-size:13px;">임원 ' + named + '명 · 행사 ' + evs.length + '건</span>' +
+      ' <span class="muted" style="font-size:13px;">임원 ' + named + '명</span>' +
       rowsHtml +
-      '<p style="margin:14px 0 2px;"><b>그 해 행사</b></p>' + evHtml +
       '</div></div>';
   }).join('');
   var pastPanel = '<p class="sub">역대 임원 명단 / Past officers' + (years.length ? ' (' + esc_(years[years.length - 1]) + ' ~ ' + esc_(years[0]) + ')' : '') + '</p>' +
@@ -781,6 +811,201 @@ function renderHandover_() {
   var inner = '<h1>직책별 인수인계<br><span>Handover by Role</span></h1>' +
     '<p class="sub">회칙과 지난 회의록·운영 계획에서 확인된 내용만 정리했습니다 / Compiled from the bylaws and past minutes</p>' +
     cards + common +
+    '<p class="foot">문의 / Contact: ' + esc_(CONTACT_EMAIL) + '</p>';
+  return page_(inner, backBar_(base));
+}
+
+
+function renderResources_() {
+  var base = baseUrl_();
+  function linkCard(title, sub, url, btn) {
+    return '<div class="card"><h2>' + title + '</h2>' +
+      '<p class="muted" style="margin:0 0 4px">' + sub + '</p>' +
+      '<a class="btn" target="_top" href="' + esc_(base ? base + url : url) + '">' + btn + '</a></div>';
+  }
+  var drive1 = 'https://drive.google.com/drive/u/1/folders/0AOmGRFkjLJp0Uk9PVA';
+  var drive2 = 'https://drive.google.com/drive/u/1/folders/1xtG57CjpGFjclXyt3fN-d6Teb6gFSqAN';
+  var inner = '<h1>임원용 자료<br><span>Officer Resources</span></h1>' +
+    '<p class="sub">지금까지 구글 드라이브에 모인 모든 자료를 최대한 보기 쉽게 정리한 자료입니다.<br>Everything gathered in Google Drive over the years, organized for officers.</p>' +
+    linkCard('직책별 인수인계 <span>/ Handover</span>', '직책별 핵심 역할과 인계 항목<br>Role duties and handover notes', '?page=handover', '인수인계 보기 / View Handover') +
+    linkCard('연간 운영 · 행사 플레이북 <span>/ Year &amp; Playbook</span>', '연간 고정 일정과 반복 행사 기록<br>Annual rhythm and recurring-event records', '?page=playbook', '플레이북 보기 / View Playbook') +
+    linkCard('신임 임원 첫 30일 체크리스트 <span>/ First 30 Days</span>', '새 임원이 첫 한 달에 챙길 일<br>What new officers do in the first month', '?page=first30', '체크리스트 보기 / View Checklist') +
+    linkCard('역대 행사 <span>/ Past Events</span>', '연도별 전체 행사 기록<br>All recorded events by year', '?page=events', '행사 보기 / View Events') +
+    linkCard('숫자로 보는 안수집사회 <span>/ In Numbers</span>', '기록으로 본 안수집사회<br>The deacons in numbers', '?page=numbers', '숫자 보기 / View Numbers') +
+    '<div class="card"><h2>업무 링크 모음 <span>/ Work Links</span></h2>' +
+    '<p class="muted" style="margin:0 0 4px">임원 업무에 쓰는 공유 폴더<br>Shared folders for officer work</p>' +
+    '<a class="btn" target="_blank" href="' + drive1 + '">안수집사회 공유 드라이브 / Deacons Drive</a>' +
+    '<a class="btn" target="_blank" href="' + drive2 + '">안수집사회장단 폴더 / Officers Folder</a></div>' +
+    '<p class="foot">문의 / Contact: ' + esc_(CONTACT_EMAIL) + '</p>';
+  return page_(inner, backBar_(base));
+}
+
+function renderNumbers_() {
+  var base = baseUrl_();
+  var evs = readEvents_();
+  var byYr = {};
+  evs.forEach(function (ev) { byYr[ev.yr] = (byYr[ev.yr] || 0) + 1; });
+  var yrs = Object.keys(byYr).sort();
+  var bars = yrs.map(function (y) {
+    return '<div style="display:flex;align-items:center;gap:8px;font-size:12.5px;padding:2.5px 0;">' +
+      '<span style="min-width:52px;color:var(--mut);">' + esc_(y) + '</span>' +
+      '<span style="display:inline-block;height:12px;border-radius:6px;background:#2E5E4E;width:' + (byYr[y] * 9) + 'px;"></span>' +
+      '<b>' + byYr[y] + '건</b></div>';
+  }).join('');
+  function num(v, l, s) {
+    return '<div style="background:#fff;border:1px solid #e7e0cd;border-radius:16px;padding:16px 14px;">' +
+      '<div style="font-size:29px;font-weight:800;">' + v + '</div>' +
+      '<div style="font-size:13.5px;font-weight:700;margin-top:2px;">' + l + '</div>' +
+      '<div style="font-size:12px;color:var(--mut);margin-top:2px;line-height:1.5;">' + s + '</div></div>';
+  }
+  function row(a, b) {
+    return '<p style="margin:0;padding:7px 0;border-bottom:1px solid #e3dccb;font-size:14px;">' + a +
+      '<b style="float:right;">' + b + '</b></p>';
+  }
+  var inner = '<h1>숫자로 보는 안수집사회<br><span>In Numbers</span></h1>' +
+    '<p class="sub">기록으로 남은 안수집사회의 발자취를 숫자로 정리했습니다</p>' +
+    '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px;">' +
+    num('94명', '현재 안수집사', 'FY2027 전체 명단 기준') +
+    num('15년', '남아 있는 임원 기록', 'FY2013 - FY2027') +
+    num('82명', '역대 임원 연인원', '15개 연도 임원 명단 합계') +
+    num('8명', '역대 회장', '연임 포함 연인원 15명') +
+    num(evs.length + '건', '기록된 행사', '2013년부터 2027년까지') +
+    num('58건', '회고가 남은 행사', '행사 기록의 84%') +
+    '</div>' +
+    '<div class="card"><h2>연도별 행사 수</h2>' + bars +
+    '<p class="muted" style="font-size:12.5px;margin:8px 0 0;">가장 바쁜 해는 FY2026 (14건), 그 다음이 FY2025 (12건)입니다.</p></div>' +
+    '<div class="card"><h2>자주 반복된 행사</h2>' +
+    row('당회와의 만찬·만남', '6회') + row('영성수련회', '5회') + row('전교인 함께 걷기', '3회') +
+    row('피크닉', '3회') + row('Fall Family Festival', '3회') + row('특송', '3회') + '</div>' +
+    '<div class="card"><h2>가장 오래 섬긴 임원</h2>' +
+    row('윤필홍 (서기·부회장·회장)', '6회 역임') + row('김현준', '4회 역임') + row('김진국 · 김기천 · 신동의', '각 3회 역임') + '</div>' +
+    '<div class="card"><h2>회계로 본 FY2026</h2>' +
+    row('수입', '$5,410.00') + row('지출', '$6,946.52') + row('잔액 (2026.9.17 기준)', '$1,433.01') +
+    '<p class="muted" style="font-size:12.5px;margin:8px 0 0;">장부 시작 (2022.10.1) $2,109.77에서 이어진 기록입니다. 자세한 내역은 회계 보고서에 있습니다.</p></div>' +
+    '<p class="foot">문의 / Contact: ' + esc_(CONTACT_EMAIL) + '</p>';
+  return page_(inner, backBar_(base));
+}
+
+function renderFirst30_() {
+  var base = baseUrl_();
+  var WEEKS = [
+    { t: '1주차 — 총회 직후 (구성 확정과 인계)', items: [
+      '임원 구성을 확정한다 — 회장은 총회에서 선출되고, 부회장·총무·서기·회계는 회장이 임명한다 (회칙 제7조)',
+      '전임 회장에게서 회칙을 전달받는다',
+      '임원 전원이 회칙을 정독한다 — 임기 1년(회장 1회 연임 가능), 총회·임시총회 규정, 직책별 임무를 확인한다',
+      '(회계) 전임 회계와 잔금 인수인계 일정을 잡는다 — 수표/Zelle로 이관하고 장부에 기록하는 것이 반복된 실례다',
+      '임원단 공유 드라이브 폴더(안수집사회장단)에 전 임원이 접근할 수 있는지 확인한다 (추정)'] },
+    { t: '2주차 — 첫 임원회와 대외 안내', items: [
+      '첫 임원회를 연다 — 역할 분담 확정, 연간 정기모임 횟수(최근 기준 연 4회)와 큰 행사 일정의 1차 그림을 잡는다',
+      '회원 전체에게 신임 임원진을 소개하고 첫 모임 일정을 안내한다 (회장 담당)',
+      '당회 측 연락 창구에게 연락해 당회와의 저녁식사(만찬회) 날짜 조율을 시작한다 (회장 담당)',
+      '회칙 개정이 필요한 항목이 있는지 임원진이 검토를 시작한다',
+      '공지 채널 담당을 정한다 — 이메일 공지는 회장, 카톡 단체 공지는 총무가 맡은 전례가 있다'] },
+    { t: '3-4주차 — 10월 (사업계획·예산 확정과 첫 행사 준비)', items: [
+      '임시총회(회계년도 첫 월례회)를 준비한다 — 사업계획과 회비·예산(안)을 확정하는 자리다 (회칙 제11조)',
+      '(회계) 연간 예산안을 준비한다',
+      '(회계) 연회비 납부를 회원에게 공지한다 — 금액을 확인하고 가능한 한 빨리 전체 카톡으로 알린다',
+      '전년도 운영 계획을 양식 삼아 올해 운영 계획 초안을 만든다 — 주요 행사와 예산 항목(경조사/선교/구제/교육)을 채운다',
+      'Fall Family Festival(10/31) 준비에 착수한다 — 봉사자 모집과 배정, 사전 준비 모임 참석',
+      '(서기) 회의록 작성·보관 방식을 전임 서기와 맞춘다 — 저장 위치와 파일 이름 규칙 확인 (추정)',
+      '11월 교회 행사(설립기념 떡 나눔 등) 일정을 교회 연간 일정에서 확인한다 (추정)'] }
+  ];
+  var gi = 0;
+  var cards = WEEKS.map(function (w) {
+    var rows = w.items.map(function (t) {
+      var i = gi++;
+      return '<label style="display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-bottom:1px solid #e3dccb;cursor:pointer;">' +
+        '<input type="checkbox" class="f30" data-i="' + i + '" style="width:19px;height:19px;margin-top:2px;flex:none;">' +
+        '<span style="font-size:14.5px;">' + esc_(t) + '</span></label>';
+    }).join('');
+    return '<div class="card"><h2>' + esc_(w.t) + '</h2>' + rows + '</div>';
+  }).join('');
+  var script = '<script>(function(){var KEY="kcpc-first30-v1";var saved={};' +
+    'try{saved=JSON.parse(localStorage.getItem(KEY)||"{}");}catch(e){}' +
+    '[].forEach.call(document.querySelectorAll(".f30"),function(cb){var i=cb.getAttribute("data-i");' +
+    'if(saved[i])cb.checked=true;' +
+    'cb.addEventListener("change",function(){saved[i]=cb.checked?1:0;try{localStorage.setItem(KEY,JSON.stringify(saved));}catch(e){}});});})();</script>';
+  var inner = '<h1>신임 임원 첫 30일<br><span>First 30 Days Checklist</span></h1>' +
+    '<p class="sub">총회 직후부터 10월 중순까지, 주차별 할 일 / From the general assembly through mid-October</p>' +
+    cards +
+    '<p class="muted" style="font-size:13px;">체크 상태는 이 기기에만 저장됩니다. 근거: 회칙(제7조·제10조·제11조), FY2027 임원 회의록(2026-09-21)의 후속 조치, 지난 연도 운영 패턴.</p>' +
+    '<p class="foot">문의 / Contact: ' + esc_(CONTACT_EMAIL) + '</p>' + script;
+  return page_(inner, backBar_(base));
+}
+
+
+
+function renderPlaybookFull_() {
+  var base = baseUrl_();
+  var evs = readEvents_();
+  var THEMES = [
+    ['영성수련회', ['수련회']],
+    ['전교인 함께 걷기', ['걷기']],
+    ['안수집사 피크닉', ['피크닉']],
+    ['당회와의 만찬·식사', ['만찬회', '당회와의 저녁', '당회와의 야유회']],
+    ['Fall Family Festival', ['Fall Family', 'FFF']],
+    ['교회 설립기념 나눔', ['설립', '전복죽', '떡 나눔']],
+    ['신년 특송', ['특송']],
+    ['바자회', ['바자회']],
+    ['노숙자 섬김', ['노숙자']]
+  ];
+  var groups = THEMES.map(function (t) { return { title: t[0], keys: t[1], list: [] }; });
+  var rest = [];
+  evs.forEach(function (ev) {
+    var hit = null;
+    for (var i = 0; i < groups.length && !hit; i++) {
+      for (var j = 0; j < groups[i].keys.length; j++) {
+        if (ev.nm.indexOf(groups[i].keys[j]) !== -1) { hit = groups[i]; break; }
+      }
+    }
+    if (hit) hit.list.push(ev); else rest.push(ev);
+  });
+  function yrRow(ev) {
+    var meta = [];
+    if (ev.who) meta.push(esc_(ev.who));
+    if (ev.place) meta.push(esc_(ev.place));
+    if (ev.scale) meta.push(esc_(ev.scale));
+    if (ev.budget) meta.push(esc_(ev.budget));
+    return '<p style="margin:0;padding:8px 0;border-bottom:1px solid #e3dccb;">' +
+      '<span class="eb" style="margin:0 8px 0 0;">' + esc_(ev.yr) + (ev.mo ? ' · ' + esc_(ev.mo) + '월' : '') + '</span>' +
+      '<b>' + esc_(ev.nm) + '</b>' +
+      (ev.stat === '계획만 확인' ? ' <span style="display:inline-block;padding:1px 8px;border-radius:9px;font-size:11.5px;font-weight:700;background:#fef7e0;color:#9a6700;">계획만 확인</span>' : '') +
+      (meta.length ? '<br><span class="muted" style="font-size:13px;">' + meta.join(' · ') + '</span>' : '') +
+      (ev.retro ? '<br><span style="font-size:13px;color:#5B6B85;">' + esc_(ev.retro) + '</span>' : '') + '</p>';
+  }
+  var cards = groups.filter(function (g) { return g.list.length >= 2; }).map(function (g) {
+    var rows = g.list.slice().sort(function (a, b) { return a.yr < b.yr ? 1 : -1; }).map(yrRow).join('');
+    return '<div class="card"><h2>' + esc_(g.title) + ' <span style="font-size:14px;color:var(--mut);font-weight:400;">' + g.list.length + '회 기록</span></h2>' + rows + '</div>';
+  }).join('');
+  var single = groups.filter(function (g) { return g.list.length === 1; });
+  single.forEach(function (g) { rest.push(g.list[0]); });
+  rest.sort(function (a, b) { return a.yr < b.yr ? 1 : -1; });
+  var restHtml = rest.map(yrRow).join('');
+  var FIXED = [
+    ['10월', '취임 · 첫 임원회 · 임시총회 (사업계획·회비 확정) · Fall Family Festival'],
+    ['11월', '추수감사 모임 · 교회 설립기념 나눔 봉사'],
+    ['12월', '고정 일정 없음'],
+    ['1월', '신년 모임 · 당회와의 만찬회 · 분기 회계 보고'],
+    ['2월', '고정 일정 없음'],
+    ['3월', '고정 일정 없음'],
+    ['4월', '정기모임 · 분기 회계 보고'],
+    ['5월', '전교인 함께 걷기'],
+    ['6월', '피크닉 · 신임 안수집사 환영식 · 분기 회계 보고'],
+    ['7월', '고정 일정 없음'],
+    ['8월', '고정 일정 없음'],
+    ['9월', '정기총회 (결산 보고 · 회장 선출) · 영성수련회 · 회계 마감']
+  ];
+  var fixedHtml = FIXED.map(function (f) {
+    return '<div style="display:flex;gap:10px;padding:7px 0;border-top:1px solid #E8F2FF;font-size:13.5px;">' +
+      '<b style="min-width:34px;">' + f[0] + '</b><span>' + f[1] + '</span></div>';
+  }).join('');
+  var inner = '<h1>연간 운영 · 행사 플레이북<br><span>Year &amp; Events Playbook</span></h1>' +
+    '<p class="sub">위에는 매년 반복되는 고정 일정, 아래에는 반복 행사별 지난 기록입니다</p>' +
+    '<div style="background:#DCE9FB;color:#14315E;border-radius:14px;padding:11px 14px;font-weight:800;font-size:15px;margin:14px 0 10px;">연간 고정 일정 (10월 - 9월)</div>' +
+    '<div class="card">' + fixedHtml + '</div>' +
+    '<div style="background:#DFF2E4;color:#14532D;border-radius:14px;padding:11px 14px;font-weight:800;font-size:15px;margin:16px 0 10px;">행사 플레이북 (반복 행사 기록)</div>' +
+    cards +
+    '<div class="card"><h2>그 밖의 행사 <span style="font-size:14px;color:var(--mut);font-weight:400;">' + rest.length + '건</span></h2>' + restHtml + '</div>' +
     '<p class="foot">문의 / Contact: ' + esc_(CONTACT_EMAIL) + '</p>';
   return page_(inner, backBar_(base));
 }
