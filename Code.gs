@@ -214,6 +214,13 @@ function doGet(e) {
     }
     writeLog_(email, 'HANDOVER_DENIED');
     return wrap_(renderOfficerOnly_());
+  } else if (page === 'fff') {
+    if (isOfficer_(email)) {
+      writeLog_(email, 'FFF_VIEW');
+      return wrap_(renderFFF_());
+    }
+    writeLog_(email, 'FFF_DENIED');
+    return wrap_(renderOfficerOnly_());
   } else if (page === 'upload' && email === ADMIN_EMAIL.toLowerCase()) {
     return wrap_(renderUpload_());
   } else {
@@ -332,6 +339,12 @@ function renderDenied_(email) {
       '<p class="muted" style="margin:0 0 4px">' + t_('임원을 위한 자료 모음 (임원 전용)', 'Resources for officers (officers only)') + '</p>' +
       '<a class="btn" target="_top" href="' + esc_((base ? base + '?page=resources' : '?page=resources') + lq_()) + '">' + t_('자료 보기', 'View Resources') + '</a></div>'
     : '';
+  var fffCard = isOfficer_(email)
+    ? '<div class="card"><h2>' + t_('지금 준비 중인 행사 · FFF', 'Now Preparing · FFF') + '</h2>' +
+      '<p class="muted" style="margin:0 0 4px">' + t_('10월 31일 (토) · 안전 관리 지원', 'Sat, Oct 31 · Security support') + ' · <span id="kcpcDday"></span></p>' +
+      '<a class="btn" target="_top" href="' + esc_((base ? base + '?page=fff' : '?page=fff') + lq_()) + '">' + t_('준비 자료 보기', 'View Prep Brief') + '</a></div>' +
+      '<script>(function(){var t=new Date(2026,9,31),n=new Date();t.setHours(0,0,0,0);n.setHours(0,0,0,0);var d=Math.round((t-n)/864e5);var el=document.getElementById("kcpcDday");if(el&&d>=0)el.textContent="D-"+d;})();</scr' + 'ipt>'
+    : '';
   return page_(
     '<span class="eb">FY2027 ORDAINED DEACONS</span>' +
     '<h1>' + t_('안수집사회 대시보드', 'Ordained Deacons Dashboard') + '</h1>' +
@@ -358,6 +371,8 @@ function renderDenied_(email) {
     '<a class="btn" target="_top" href="' + esc_((base ? base + '?page=members' : '?page=members') + lq_()) + '">' + t_('명단 보기', 'View Members') + '</a></div>' +
 
     officersCard +
+
+    fffCard +
 
     handoverCard +
 
@@ -854,6 +869,76 @@ function renderHandover_() {
   return page_(inner, backBar_(base));
 }
 
+
+// ─── 지금 준비 중인 행사: FFF 준비 자료 (임원 전용) ───
+function renderFFF_() {
+  var base = baseUrl_();
+  function li(t) { return '<p style="margin:0;padding:5px 0 5px 14px;text-indent:-14px;font-size:14.5px;">· ' + t + '</p>'; }
+  function chip(t) { return '<span style="display:inline-block;background:#E8F2FF;color:#2F6FCE;font-size:12.5px;font-weight:700;padding:4px 11px;border-radius:999px;margin:0 4px 6px 0;">' + t + '</span>'; }
+  var secRows = [
+    ['1', t_('정문 체크인 (좌·우)', 'Main entrance check-in (L/R)'), '4', t_('체크인 확인, 전원 보안 게이트로 입장 안내', 'Verify check-in; guide everyone through the security gate')],
+    ['1', t_('Kiss & Ride 입구 게이트', 'Kiss & Ride entrance gate'), '2', t_('체크인 확인, 입장 안내', 'Verify check-in; guide entry')],
+    ['1', t_('기도실 입구', 'Prayer room entry'), '1', t_('출입 통제, 쓰레기 카트 이동 통제', 'No entry; control trash cart traffic')],
+    ['1', t_('MPR 사복 감시', 'MPR undercover surveillance'), '2', t_('인파 속 수상한 사람 감시', 'Watch for suspicious people in the crowd')],
+    ['1', t_('MPR 뒷복도 문', 'MPR back hallway door'), '1', t_('출입 통제, 회색지대 순찰', 'No entry; patrol gray areas')],
+    ['2', t_('CCPC 입구', 'CCPC entrance'), '2', t_('출입 통제, 수상한 사람 감시', 'No entry; watch for suspicious people')],
+    ['2', t_('SENT 학교 문', 'SENT school door'), '2', t_('출입 통제, 감시', 'No entry; surveillance')],
+    ['2', t_('CCPC MPR·화장실 복도', 'CCPC MPR·restroom hallway'), '1', t_('감시, 회색지대 순찰', 'Surveillance; patrol gray areas')],
+    ['2', t_('Promiseland·AWANA 복도', 'Promiseland·AWANA hallway'), '1', t_('출입 통제, 순찰', 'No entry; patrol')],
+    ['2', t_('Grace Chapel 복도', 'Grace Chapel hallway'), '2', t_('감시', 'Surveillance')],
+    ['2', t_('Word Chalet 뒷화장실 복도', 'Word Chalet back restroom hallway'), '1', t_('감시', 'Surveillance')]
+  ];
+  var table = '<div style="overflow-x:auto;"><table style="width:100%;border-collapse:collapse;font-size:13.5px;min-width:430px;">' +
+    '<tr><th style="text-align:left;padding:6px 8px;border-bottom:2px solid #dbe3f2;">' + t_('층', 'Floor') + '</th><th style="text-align:left;padding:6px 8px;border-bottom:2px solid #dbe3f2;">' + t_('위치', 'Location') + '</th><th style="text-align:left;padding:6px 8px;border-bottom:2px solid #dbe3f2;">' + t_('인원', 'People') + '</th><th style="text-align:left;padding:6px 8px;border-bottom:2px solid #dbe3f2;">' + t_('역할', 'Role') + '</th></tr>';
+  secRows.forEach(function (r) {
+    table += '<tr><td style="padding:6px 8px;border-bottom:1px solid #edf1f8;">' + r[0] + t_('층', 'F') + '</td><td style="padding:6px 8px;border-bottom:1px solid #edf1f8;">' + r[1] + '</td><td style="padding:6px 8px;border-bottom:1px solid #edf1f8;">' + r[2] + '</td><td style="padding:6px 8px;border-bottom:1px solid #edf1f8;">' + r[3] + '</td></tr>';
+  });
+  table += '</table></div>';
+  var checks = [
+    t_('FFF 총괄 담당 확정 (임원 회의 결정)', 'Name the FFF lead (officers decision)'),
+    t_('봉사자 모집 공지와 신청 폼 열기 — 목표 보안 19명 + 청소 18명', 'Open volunteer recruiting and the sign-up form - target: 19 security + 18 cleaning'),
+    t_('작년 보안 배치표를 올해 건물·행사 구성에 맞게 갱신', "Update last year's security assignment table for this year's layout"),
+    t_('배치도(Plan Map) 올해 판 확인 — 체크인, Info Desk·미아 보호, Photo Zone 위치', "Confirm this year's plan map - check-in, Info Desk & lost children, Photo Zone"),
+    t_('행사 주최 측과 체크인 방식·입장 동선 협의', 'Coordinate check-in method and entry flow with the event organizers'),
+    t_('봉사자 오리엔테이션 일정 공지 (행사 전 주일 오후가 작년·재작년 방식)', 'Announce the volunteer orientation (Sunday afternoon before the event, as in past years)'),
+    t_('봉사자 저녁식사 등 당일 지원 준비', 'Prepare day-of volunteer support such as dinner'),
+    t_('당일 비상 연락 체계와 역할별 담당자 명단 확정', 'Finalize the day-of emergency contact chain and assignment roster')
+  ];
+  var inner = '<h1>' + t_('FFF 준비 자료', 'FFF Preparation Brief') + '</h1>' +
+    '<p class="sub">' + t_('지금 준비 중인 행사 · 임원 전용', 'Now preparing · Officers only') + '</p>' +
+    '<div class="card"><h2 style="font-size:19px;">🎃 ' + t_('올해 FFF — 10월 31일 (토요일)', "This year's FFF - Saturday, October 31") + ' <span id="kcpcDday2" style="color:#2F6FCE;"></span></h2>' +
+    '<p style="margin:0;">' + t_('안수집사회 역할: 행사 진행 및 안전 관리(Security) 지원', "Deacons' role: event operations and security support") + '</p>' +
+    '<p class="muted" style="font-size:12.5px;">' + t_('출처: 안수집사회 임원 회의록 (2026-09-21)', "Source: Officers' meeting minutes (2026-09-21)") + '</p></div>' +
+    '<script>(function(){var t=new Date(2026,9,31),n=new Date();t.setHours(0,0,0,0);n.setHours(0,0,0,0);var d=Math.round((t-n)/864e5);var el=document.getElementById("kcpcDday2");if(el&&d>=0)el.textContent="· D-"+d;})();</scr' + 'ipt>' +
+    '<div class="card"><h2>' + t_('작년 운영 규모 (2025년 10월 31일)', "Last Year's Operation (October 31, 2025)") + '</h2>' +
+    '<p style="margin:0 0 6px;">' + chip(t_('보안 19명', 'Security 19')) + chip(t_('청소·쓰레기 18명', 'Cleaning/Trash 18')) + chip(t_('합계 37명 배치 계획', '37 assigned (plan)')) + '</p>' +
+    '<p style="margin:12px 0 2px;"><b>' + t_('보안 배치 (2025 FFF Security Plan)', 'Security Assignments (2025 FFF Security Plan)') + '</b></p>' + table +
+    '<p style="margin:12px 0 2px;"><b>' + t_('청소·쓰레기 배치 (18명)', 'Cleaning & Trash Assignments (18)') + '</b></p>' +
+    li(t_('1층: A구역 (사무실 앞), B구역 (Blessing Café와 카페 앞 복도), C구역 (MPR) + 수거·봉투조와 롤링 카트조', '1F: Zone A (office front), Zone B (Blessing Café & hallway), Zone C (MPR) + collection/bagging and rolling cart teams')) +
+    li(t_('2층: D구역 (CCPC 로비·MPR), E구역 (Well 안쪽), F구역 (Grace·Word Chapel 복도), G구역 (Word Chalet 뒷화장실 복도) + 카트조', '2F: Zone D (CCPC lobby·MPR), Zone E (inside the Well), Zone F (Grace·Word Chapel hallways), Zone G (Word Chalet back restroom hallway) + cart team')) +
+    li(t_('배치도 원본(2025 FFF Plan Map)에 보안 포인트와 쓰레기통 위치가 층별 지도로 표시돼 있습니다', 'The original plan map shows security points and trash can locations per floor')) +
+    '<p class="muted" style="font-size:12.5px;">' + t_('출처: 2025 FFF Security Plan, 2025 FFF Plan Map', 'Sources: 2025 FFF Security Plan, 2025 FFF Plan Map') + '</p></div>' +
+    '<div class="card" style="background:#FFFBF2;"><h2>' + t_('작년 회고에서 확인되는 주의점', "Watch-outs from Last Year's Retrospective") + '</h2>' +
+    li('<b>' + t_('계획 37명 vs 실제 참여 17명', 'Plan of 37 vs 17 actual') + '</b> — ' + t_('작년 사역 문서에 기록된 실제 봉사 참여자는 17명입니다. 모집을 일찍, 넓게 해야 합니다', "last year's ministry document lists 17 actual participants. Recruit early and widely")) +
+    li('<b>' + t_('사전 오리엔테이션이 효과가 있었습니다', 'The pre-event orientation worked') + '</b> — ' + t_('행사 전 오리엔테이션으로 안전 사항을 미리 들을 수 있어 좋았다는 회고가 남아 있습니다', 'the retrospective notes it was good to hear the safety briefing in advance')) +
+    li('<b>' + t_('총괄 결정이 늦었습니다', 'The lead was decided late') + '</b> — ' + t_('작년에는 행사 8일 전 임원 회의(10/23)에서야 회장 총괄로 정했습니다. 올해는 총괄부터 먼저 정하면 모집과 배치가 빨라집니다', "last year the lead was set only 8 days before the event (10/23). Naming the lead first speeds everything up")) +
+    '<p class="muted" style="font-size:12.5px;">' + t_('출처: 행사 기록 회고, FY2026 임원 회의록 1차 (2025-10-23)', "Sources: event retrospectives, FY2026 officers' minutes #1 (2025-10-23)") + '</p></div>' +
+    '<div class="card"><h2>' + t_('봉사자 모집 방식 (재작년 사례, 2024년)', 'How Volunteers Were Recruited (2024)') + '</h2>' +
+    li(t_('구글 폼 사인업으로 접수: 이름, 오리엔테이션 참석 여부, 당일 참석 여부', 'Google Form sign-up: name, orientation attendance, event-day attendance')) +
+    li(t_('접수 기간 10월 22일~27일, 오리엔테이션은 10월 27일 주일 오후 1:45', 'Sign-ups Oct 22-27; orientation Sunday Oct 27 at 1:45 PM')) +
+    li(t_('행사 당일 10월 31일 오후 5시~9시, 봉사자에게 저녁식사 제공', 'Event day Oct 31, 5-9 PM; dinner provided for volunteers')) +
+    '<p class="muted" style="font-size:12.5px;">' + t_('출처: FFF 사인업 (Responses)', 'Source: FFF Sign-up (Responses)') + '</p></div>' +
+    '<div class="card"><h2>' + t_('올해 준비 체크리스트', "This Year's Preparation Checklist") + '</h2>' +
+    checks.map(function (c) { return '<p style="margin:0;padding:5px 0;font-size:14.5px;">☐ ' + c + '</p>'; }).join('') + '</div>' +
+    '<div class="card"><h2>' + t_('원본 자료', 'Original Sources') + '</h2>' +
+    '<p style="margin:4px 0;"><a target="_blank" rel="noopener" href="https://drive.google.com/file/d/13TOiIdz5ubT-zNmS77A7HhzQAj3HmHzP/view">2025 FFF Security Plan (PDF)</a></p>' +
+    '<p style="margin:4px 0;"><a target="_blank" rel="noopener" href="https://drive.google.com/file/d/1ImMnWOSYtpL1kZe6hwfQDZRSRKAxxaX-/view">2025 FFF Plan Map (PDF)</a></p>' +
+    '<p style="margin:4px 0;"><a target="_blank" rel="noopener" href="https://docs.google.com/document/d/19aUq-UrWrgeY4bL8uj4veOcGNAAT1mMN8m95HEwoVR0/edit">' + t_('FY26 FFF 봉사자안내', 'FY26 FFF Volunteer Guide') + '</a></p>' +
+    '<p style="margin:4px 0;"><a target="_blank" rel="noopener" href="https://docs.google.com/spreadsheets/d/14s41YlxZUA1uv5ZI9SvNFIgGtX3sHsPS7fL1kIeNjgE/edit">' + t_('FFF 사인업 신청 응답', 'FFF Sign-up Responses') + '</a></p>' +
+    '<p style="margin:4px 0;"><a target="_blank" rel="noopener" href="https://docs.google.com/document/d/1EFWhayV8f_3pURaHagFHqnklTnUxsNfzGW8bUMltQWM/edit">' + t_('임원 회의록 (2026-09-21)', "Officers' Minutes (2026-09-21)") + '</a></p></div>' +
+    foot_();
+  return page_(inner, backBar_(base));
+}
 
 function renderResources_() {
   var base = baseUrl_();
