@@ -158,7 +158,7 @@ function doGet(e) {
     out = wrap_(renderDenied_(email));
   } else if (page === 'report' || page === 'financial-report') {
     writeLog_(email, 'REPORT_VIEW');
-    return reportPage_(!!(e && e.parameter && e.parameter.from === 'dashboard'));
+    return reportPage_(!!(e && e.parameter && e.parameter.from === 'dashboard'), email);
   } else if (page === 'members') {
     writeLog_(email, 'MEMBERS_VIEW');
     return wrap_(renderMembers_());
@@ -1148,10 +1148,44 @@ function loadReport_() {
     .map(function (r) { return String(r[0]).slice(1); }).join('');
 }
 
-function reportPage_(fromDash) {
+function printEligible_(email) {
+  try {
+    var em = String(email || '').toLowerCase().trim();
+    if (!em) return false;
+    var cur = readOfficers_();
+    for (var i = 0; i < cur.length; i++) {
+      if (String(cur[i].em || '').toLowerCase().trim() === em) return true;
+    }
+    var past = readPastOfficers_(true);
+    var yrs = {};
+    past.forEach(function (r) { yrs[r.yr] = true; });
+    var sorted = Object.keys(yrs).sort();
+    if (sorted.length < 2) return false;
+    var prevYr = sorted[sorted.length - 2];
+    var names = {};
+    past.forEach(function (r) { if (r.yr === prevYr) names[String(r.ko || '').trim().replace(/\d+$/, '')] = true; });
+    if (!Object.keys(names).length) return false;
+    var ss = getSs_();
+    var ish = ss && ss.getSheetByName('회원정보');
+    if (ish && ish.getLastRow() >= 2) {
+      var iv = ish.getRange(2, 1, ish.getLastRow() - 1, 2).getValues();
+      for (var j = 0; j < iv.length; j++) {
+        var key = String(iv[j][0] || '').trim().replace(/\d+$/, '');
+        if (key && names[key] && String(iv[j][1] || '').toLowerCase().trim() === em) return true;
+      }
+    }
+  } catch (e) {}
+  return false;
+}
+
+function reportPage_(fromDash, email) {
   var base = baseUrl_();
-  var back = !fromDash ? '' : '<div style="background:#1b2a4a;padding:10px 14px;font-family:sans-serif;font-size:14px;position:sticky;top:0;z-index:60;box-shadow:0 2px 8px rgba(31,53,86,.18)">' +
-    '<a target="_top" style="color:#fff;text-decoration:none" href="' + esc_(base + (LANG_ === 'en' ? '?lang=en' : '')) + '">' + t_('&larr; 대시보드', '&larr; Dashboard') + '</a></div>';
+  var eligible = printEligible_(email);
+  var barInner = '';
+  if (fromDash) barInner += '<a target=\"_top\" style=\"color:#fff;text-decoration:none\" href=\"' + esc_(base + (LANG_ === 'en' ? '?lang=en' : '')) + '\">' + t_('&larr; 대시보드', '&larr; Dashboard') + '</a>';
+  if (eligible) barInner += '<button type=\"button\" onclick=\"window.print()\" style=\"float:right;background:#fff;color:#1b2a4a;border:0;border-radius:8px;padding:5px 12px;font-family:sans-serif;font-size:13px;font-weight:700;cursor:pointer;\">' + t_('인쇄 · PDF 저장', 'Print · Save PDF') + '</button>';
+  var back = (!fromDash && !eligible) ? '' : '<style>@media print{#kcpcBar{display:none!important}}</style>' +
+    '<div id=\"kcpcBar\" style=\"background:#1b2a4a;padding:10px 14px;font-family:sans-serif;font-size:14px;position:sticky;top:0;z-index:60;box-shadow:0 2px 8px rgba(31,53,86,.18);overflow:hidden;\">' + barInner + '</div>';
   var html;
   try {
     html = loadReport_();
