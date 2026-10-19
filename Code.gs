@@ -72,7 +72,7 @@ function readAllowlist_() {
 }
 
 function readData_() {
-  var out = { target: 94, paid_count: 0, paid_total: 0, as_of: '', pay_link_enabled: false, signup_url: '', signup_count: 0 };
+  var out = { target: 94, paid_count: 0, paid_total: 0, as_of: '', pay_link_enabled: false, signup_url: '', signup_count: 0, ticket_url: '' };
   try {
     var ss = getSs_();
     var sh = ss && ss.getSheetByName('Data');
@@ -83,8 +83,8 @@ function readData_() {
         out.as_of = (v instanceof Date) ? Utilities.formatDate(v, TIMEZONE, 'yyyy-MM-dd') : String(v);
       } else if (k === 'pay_link_enabled') {
         out.pay_link_enabled = String(v).toLowerCase() === 'true';
-      } else if (k === 'signup_url') {
-        out.signup_url = String(v).trim();
+      } else if (k === 'signup_url' || k === 'ticket_url') {
+        out[k] = String(v).trim();
       } else if (k === 'target' || k === 'paid_count' || k === 'paid_total' || k === 'signup_count') {
         out[k] = Number(v) || 0;
       }
@@ -322,7 +322,8 @@ function renderDenied_(email) {
       '<p class="foot">Access attempts are logged.</p>';
   }
   return page_((LANG_ === 'en' ? en : ko) + btns);
-}function renderHome_(email) {
+}
+function renderHome_(email) {
   var d = readData_();
   var payBtn = d.pay_link_enabled
     ? '<a class="btn" target="_blank" rel="noopener noreferrer" href="' + esc_(PAY_URL) + '">' + t_('회비 납부하기', 'Pay Dues') + '</a>'
@@ -330,6 +331,30 @@ function renderDenied_(email) {
   var asOf = d.as_of ? (LANG_ === 'en' ? ' · as of ' + esc_(d.as_of) : ' · ' + esc_(d.as_of) + ' 기준') : '';
   var base = baseUrl_();
   var reportUrl = (base ? base + '?page=financial-report&from=dashboard' : '?page=financial-report&from=dashboard') + lq_();
+  var duesCard =
+    '<div class="card"><h2>' + t_('FY2027 회비 현황', 'FY2027 Dues') + '</h2>' +
+    '<div class="row"><div><div class="big">' + d.paid_count + '<small>' + t_(' 명 납부', ' paid') + '</small></div></div>' +
+    '<div><div class="big">' + money_(d.paid_total) + '<small>' + t_(' 총액', ' total') + '</small></div></div></div>' +
+    '<p class="muted">' + t_('연회비 1인 $130', '$130 per person') + asOf + '</p>' + payBtn + '</div>';
+  var signupCard = (d.signup_url && /^https:\/\//.test(d.signup_url))
+    ? '<div class="card"><h2>' + t_('부흥회 봉사 신청', 'Revival Volunteers') + '</h2>' +
+      '<p class="muted" style="margin:0 0 4px">' + t_('10/15(목) ~ 10/17(토) 교통 봉사자 신청', 'Traffic volunteers, Oct 15 (Thu) to 17 (Sat)') + '</p>' +
+      '<div class="big" style="margin-top:8px">' + d.signup_count + '<small>' + t_(' 건 신청', ' sign-ups') + '</small></div>' +
+      '<a class="btn" target="_blank" rel="noopener noreferrer" href="' + esc_(d.signup_url) + '">' + t_('봉사 신청하기', 'Sign Up') + '</a></div>'
+    : '';
+  var ticketCard = (d.ticket_url && /^https:\/\//.test(d.ticket_url))
+    ? '<div class="card"><h2>' + t_('이벤트 티켓', 'Event Tickets') + '</h2>' +
+      '<p class="muted" style="margin:0 0 4px">' + t_('다가오는 행사 티켓을 구매하세요', 'Buy tickets for upcoming events') + '</p>' +
+      '<a class="btn" target="_blank" rel="noopener noreferrer" href="' + esc_(d.ticket_url) + '">' + t_('티켓 구매하기', 'Buy Tickets') + '</a></div>'
+    : '';
+  var reportCard =
+    '<div class="card"><h2>' + t_('회계 보고서', 'Financial Report') + '</h2>' +
+    '<p class="muted" style="margin:0 0 4px">' + t_('FY2023 ~ FY2026 수입, 지출, 이월금', 'Income, expenses and balance, FY2023 to FY2026') + '</p>' +
+    '<a class="btn" target="_top" href="' + esc_(reportUrl) + '">' + t_('보고서 보기', 'View Financial Report') + '</a></div>';
+  var membersCard =
+    '<div class="card"><h2>' + t_('회원 명단', 'Members') + '</h2>' +
+    '<p class="muted" style="margin:0 0 4px">' + t_('안수집사회 회원 이름과 교회 이메일', 'Member names and church email') + '</p>' +
+    '<a class="btn" target="_top" href="' + esc_((base ? base + '?page=members' : '?page=members') + lq_()) + '">' + t_('명단 보기', 'View Members') + '</a></div>';
   var officersCard =
     '<div class="card"><h2>' + t_('임원 소개', 'Officers') + '</h2>' +
     '<p class="muted" style="margin:0 0 4px">' + t_('현재 임원과 역대 임원', 'Current and past officers') + '</p>' +
@@ -340,42 +365,24 @@ function renderDenied_(email) {
       '<a class="btn" target="_top" href="' + esc_((base ? base + '?page=resources' : '?page=resources') + lq_()) + '">' + t_('자료 보기', 'View Resources') + '</a></div>'
     : '';
   var fffCard = isOfficer_(email)
-    ? '<div class="card"><h2>' + t_('지금 준비 중인 행사 · FFF', 'Now Preparing · FFF') + '</h2>' +
+    ? '<div class="card"><h2>Fall Family Festival (FFF)</h2>' +
       '<p class="muted" style="margin:0 0 4px">' + t_('10월 31일 (토) · 안전 관리 지원', 'Sat, Oct 31 · Security support') + ' · <span id="kcpcDday"></span></p>' +
       '<a class="btn" target="_top" href="' + esc_((base ? base + '?page=fff' : '?page=fff') + lq_()) + '">' + t_('준비 자료 보기', 'View Prep Brief') + '</a></div>' +
       '<script>(function(){var t=new Date(2026,9,31),n=new Date();t.setHours(0,0,0,0);n.setHours(0,0,0,0);var d=Math.round((t-n)/864e5);var el=document.getElementById("kcpcDday");if(el&&d>=0)el.textContent="D-"+d;})();</scr' + 'ipt>'
     : '';
+  var secHead = function (ko, en, first) {
+    return '<p style="margin:' + (first ? '2px' : '22px') + ' 2px 10px;font-size:17px;font-weight:800;color:#1b2a4a;">' + t_(ko, en) + '</p>';
+  };
+  var evCards = fffCard + signupCard + ticketCard;
+  var sec1 = evCards ? secHead('준비 중인 행사', 'Events in Preparation', true) + evCards : '';
+  var sec2 = secHead('현재 안수집사회 모습', 'Our Association Today', !sec1) +
+    duesCard + reportCard + membersCard + officersCard + handoverCard;
   return page_(
     '<span class="eb">FY2027 ORDAINED DEACONS</span>' +
     '<h1>' + t_('안수집사회 대시보드', 'Ordained Deacons Dashboard') + '</h1>' +
     '<p class="sub">' + t_('로그인 계정: ', 'Logged in as ') + esc_(email) + '</p>' +
-
-    '<div class="card"><h2>' + t_('FY2027 회비 현황', 'FY2027 Dues') + '</h2>' +
-    '<div class="row"><div><div class="big">' + d.paid_count + '<small>' + t_(' 명 납부', ' paid') + '</small></div></div>' +
-    '<div><div class="big">' + money_(d.paid_total) + '<small>' + t_(' 총액', ' total') + '</small></div></div></div>' +
-    '<p class="muted">' + t_('연회비 1인 $130', '$130 per person') + asOf + '</p>' + payBtn + '</div>' +
-
-    (d.signup_url && /^https:\/\//.test(d.signup_url)
-      ? '<div class="card"><h2>' + t_('부흥회 봉사 신청', 'Revival Volunteers') + '</h2>' +
-        '<p class="muted" style="margin:0 0 4px">' + t_('10/15(목) ~ 10/17(토) 교통 봉사자 신청', 'Traffic volunteers, Oct 15 (Thu) to 17 (Sat)') + '</p>' +
-        '<div class="big" style="margin-top:8px">' + d.signup_count + '<small>' + t_(' 건 신청', ' sign-ups') + '</small></div>' +
-        '<a class="btn" target="_blank" rel="noopener noreferrer" href="' + esc_(d.signup_url) + '">' + t_('봉사 신청하기', 'Sign Up') + '</a></div>'
-      : '') +
-
-    '<div class="card"><h2>' + t_('회계 보고서', 'Financial Report') + '</h2>' +
-    '<p class="muted" style="margin:0 0 4px">' + t_('FY2023 ~ FY2026 수입, 지출, 이월금', 'Income, expenses and balance, FY2023 to FY2026') + '</p>' +
-    '<a class="btn" target="_top" href="' + esc_(reportUrl) + '">' + t_('보고서 보기', 'View Financial Report') + '</a></div>' +
-
-    '<div class="card"><h2>' + t_('회원 명단', 'Members') + '</h2>' +
-    '<p class="muted" style="margin:0 0 4px">' + t_('안수집사회 회원 이름과 교회 이메일', 'Member names and church email') + '</p>' +
-    '<a class="btn" target="_top" href="' + esc_((base ? base + '?page=members' : '?page=members') + lq_()) + '">' + t_('명단 보기', 'View Members') + '</a></div>' +
-
-    officersCard +
-
-    fffCard +
-
-    handoverCard +
-
+    sec1 +
+    sec2 +
     foot_());
 }
 
