@@ -272,9 +272,9 @@ function backBar_(base) {
   return '<div class="topbar"><a target="_top" href="' + esc_(base + (LANG_ === 'en' ? '?lang=en' : '')) + '">' + t_('&larr; 대시보드', '&larr; Dashboard') + '</a></div>';
 }
 
-function page_(inner, top) {
+function page_(inner, top, bottom) {
   return '<!doctype html><html><head><meta charset="utf-8"><style>' + CSS_ + '</style></head><body>' +
-    (top || '') + '<div class="wrap">' + langBar_() + inner + '<p class="org">' + ORG_NAME + '</p></div></body></html>';
+    (top || '') + '<div class="wrap">' + langBar_() + inner + '<p class="org">' + ORG_NAME + '</p>' + (bottom || '') + '</div></body></html>';
 }
 
 function renderDenied_(email) {
@@ -318,10 +318,12 @@ function renderDenied_(email) {
       '2. Come back here and tap \u2018Try again\u2019.</p>';
   }
   var note = '';
+  var bottom = '';
   if (!isKcpc) {
-    note = '<p class="foot">' + t_('접속 기록이 남습니다. 문의: ', 'Visits to this page are recorded. Contact: ') + esc_(CONTACT_EMAIL) + '</p>';
+    note = '<p class="foot">' + t_('안전을 위해 접속 기록이 남습니다.', 'For security, visits to this page are recorded.') + '</p>';
+    bottom = '<p class="foot" style="margin-top:2px">Deacon.mng@kcpc.org</p>';
   }
-  return page_((LANG_ === 'en' ? en : ko) + btns + note);
+  return page_((LANG_ === 'en' ? en : ko) + btns + note, '', bottom);
 }
 function renderHome_(email) {
   var d = readData_();
