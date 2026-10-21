@@ -297,29 +297,29 @@ function renderDenied_(email) {
   }
   var ko, en;
   if (isKcpc) {
-    ko = '<h1>안수집사회 회원 전용 페이지입니다</h1>' +
-      '<p>교회 계정으로 로그인했는데도 안 되면 명단에 등록이 안 된 경우입니다. 임원단에게 문의해 주세요.</p>' +
+    ko = '<h1>안수집사회 대시보드에 오신 것을 환영합니다</h1>' +
+      '<p>교회 계정으로 로그인은 되셨는데, 아직 명단에 등록이 안 된 상태입니다. 임원단에게 문의해 주시면 바로 등록해 드립니다.</p>' +
       (offList ? '<p style="line-height:1.9;">' + offList + '</p>' : '') +
       '<p>그룹 메일: <b>' + c + '</b></p>' +
-      '<p class="foot">접속 시도는 기록됩니다.</p>';
-    en = '<h1>This page is for Ordained Deacons members only</h1>' +
-      '<p>If you signed in with your church account and still cannot get in, your account is not on the list yet. Please contact the officers.</p>' +
+      '<p class="foot">안전을 위해 접속 기록이 남습니다.</p>';
+    en = '<h1>Welcome to the Ordained Deacons Dashboard</h1>' +
+      '<p>You are signed in with your church account, but your account is not on the list yet. Please contact the officers and we will add you right away.</p>' +
       (offList ? '<p style="line-height:1.9;">' + offList + '</p>' : '') +
       '<p>Group email: <b>' + c + '</b></p>' +
-      '<p class="foot">Access attempts are logged.</p>';
+      '<p class="foot">For security, visits to this page are recorded.</p>';
   } else {
-    ko = '<h1>kcpc.org 계정을 가진 안수집사회 회원만 보실 수 있습니다</h1>' +
-      '<p>교회 계정(kcpc.org)으로 로그인한 뒤 다시 접속해 주세요.</p>' +
+    ko = '<h1>안수집사회 대시보드에 오신 것을 환영합니다</h1>' +
+      '<p>이곳은 KCPC 안수집사님들만 들어오실 수 있어, 어떤 계정으로 오셨는지 확인이 필요합니다. 교회 계정(kcpc.org)으로 로그인한 뒤 다시 접속해 주세요.</p>' +
       '<p>교회 계정이 없으신 안수집사님은 임원단 그룹 메일 <b>' + c + '</b> 로 문의해 주세요.</p>' +
       '<p>1. 위 \u2018Switch Google account\u2019를 눌러 교회 계정(kcpc.org)으로 전환하세요.<br>' +
       '2. 이 페이지로 돌아와 \u2018Try again\u2019을 눌러주세요.</p>' +
       '<p>문의: <b>' + c + '</b></p>' +
-      '<p class="foot">접속 시도는 기록됩니다.</p>';
-    en = '<h1>Only ordained deacons with a kcpc.org account can view this page</h1>' +
-      '<p>Please sign in with your church account (kcpc.org) and try again.</p>' +
+      '<p class="foot">안전을 위해 접속 기록이 남습니다.</p>';
+    en = '<h1>Welcome to the Ordained Deacons Dashboard</h1>' +
+      '<p>This space is for KCPC ordained deacons only, so we check which account you arrived with. Please sign in with your church account (kcpc.org) and try again.</p>' +
       '<p>If you are an ordained deacon without a church account, please contact the officers at <b>' + c + '</b>.</p>' +
       '<p>Contact: <b>' + c + '</b></p>' +
-      '<p class="foot">Access attempts are logged.</p>';
+      '<p class="foot">For security, visits to this page are recorded.</p>';
   }
   return page_((LANG_ === 'en' ? en : ko) + btns);
 }
@@ -759,6 +759,8 @@ function renderEvents_() {
 function renderYear_(fy) {
   var base = baseUrl_();
   fy = String(fy || '').trim();
+  var fyGiven = fy !== '';
+  if (/^\d{4}$/.test(fy)) fy = 'FY' + fy;
   if (!/^FY\d{4}$/.test(fy)) fy = '';
   var offs = readPastOfficers_(true);
   var evs = readEvents_();
@@ -766,6 +768,9 @@ function renderYear_(fy) {
   offs.forEach(function (o) { years[o.yr] = true; });
   evs.forEach(function (ev) { years[ev.yr] = true; });
   if (!fy || !years[fy]) {
+    if (fyGiven) {
+      return page_('<h1>' + t_('해당 연도 자료가 없습니다', 'No records for that year') + '</h1><p>' + t_('주소의 연도를 확인해 주세요. 역대 행사는 행사 목록에서 연도별로 보실 수 있습니다.', 'Please check the year in the address. Past events are listed by year on the events page.') + '</p>', backBar_(base));
+    }
     var ks = Object.keys(years).sort().reverse();
     fy = ks[0] || 'FY2027';
   }
@@ -1161,16 +1166,11 @@ function printEligible_(email) {
     if (!em) return false;
     var cur = readOfficers_();
     for (var i = 0; i < cur.length; i++) {
-      if (String(cur[i].em || '').toLowerCase().trim() === em) return true;
+      if (String(cur[i].role || '').trim() === '회장' && String(cur[i].em || '').toLowerCase().trim() === em) return true;
     }
     var past = readPastOfficers_(true);
-    var yrs = {};
-    past.forEach(function (r) { yrs[r.yr] = true; });
-    var sorted = Object.keys(yrs).sort();
-    if (sorted.length < 2) return false;
-    var prevYr = sorted[sorted.length - 2];
     var names = {};
-    past.forEach(function (r) { if (r.yr === prevYr) names[String(r.ko || '').trim().replace(/\d+$/, '')] = true; });
+    past.forEach(function (r) { if (String(r.role || '').trim() === '회장') names[String(r.ko || '').trim().replace(/\d+$/, '')] = true; });
     if (!Object.keys(names).length) return false;
     var ss = getSs_();
     var ish = ss && ss.getSheetByName('회원정보');
@@ -1189,9 +1189,9 @@ function reportPage_(fromDash, email) {
   var base = baseUrl_();
   var eligible = printEligible_(email);
   var barInner = '';
-  if (fromDash) barInner += '<a target=\"_top\" style=\"color:#fff;text-decoration:none\" href=\"' + esc_(base + (LANG_ === 'en' ? '?lang=en' : '')) + '\">' + t_('&larr; 대시보드', '&larr; Dashboard') + '</a>';
-  if (eligible) barInner += '<button type=\"button\" onclick=\"window.print()\" style=\"float:right;background:#fff;color:#1b2a4a;border:0;border-radius:8px;padding:5px 12px;font-family:sans-serif;font-size:13px;font-weight:700;cursor:pointer;\">' + t_('인쇄 · PDF 저장', 'Print · Save PDF') + '</button>';
-  var back = (!fromDash && !eligible) ? '' : '<style>@media print{#kcpcBar{display:none!important}}</style>' +
+  barInner += '<a target=\"_top\" style=\"color:#fff;text-decoration:none\" href=\"' + esc_(base + (LANG_ === 'en' ? '?lang=en' : '')) + '\">' + t_('&larr; 대시보드', '&larr; Dashboard') + '</a>';
+  if (eligible) barInner += '<button type=\"button\" onclick=\"window.print()\" style=\"float:right;background:#fff;color:#1b2a4a;border:0;border-radius:8px;padding:5px 12px;font-family:sans-serif;font-size:13px;font-weight:700;cursor:pointer;\">' + '인쇄 · PDF 저장 · Print · Save PDF' + '</button>';
+  var back = '<style>@media print{#kcpcBar{display:none!important}}</style>' +
     '<div id=\"kcpcBar\" style=\"background:#1b2a4a;padding:10px 14px;font-family:sans-serif;font-size:14px;position:sticky;top:0;z-index:60;box-shadow:0 2px 8px rgba(31,53,86,.18);overflow:hidden;\">' + barInner + '</div>';
   var html;
   try {
