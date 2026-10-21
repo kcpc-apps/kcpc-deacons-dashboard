@@ -701,18 +701,26 @@ function readEvents_() {
 }
 
 function eventRow_(ev) {
-  var meta = [];
-  if (ev.who) meta.push(esc_(ev.who));
-  if (ev.place) meta.push(esc_(ev.place));
-  if (ev.scale) meta.push(esc_(ev.scale));
-  if (ev.budget) meta.push(esc_(ev.budget));
   var MON_ = ['', 'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-  var chip = ev.mo ? '<span class="eb" style="margin:0 8px 0 0;">' + (LANG_ === 'en' ? (MON_[parseInt(ev.mo, 10)] || ev.mo) : esc_(ev.mo) + '월') + '</span>' : '';
-  var plan = ev.stat === '계획만 확인'
-    ? ' <span style="display:inline-block;padding:1px 8px;border-radius:9px;font-size:11.5px;font-weight:700;background:#fef7e0;color:#9a6700;vertical-align:2px;">' + t_('계획만 확인 (개최 기록 없음)', 'Planned only (no record it was held)') + '</span>' : '';
-  return '<p style="margin:0;padding:9px 0;border-bottom:1px solid #e3dccb;">' + chip + '<b>' + esc_(ev.nm) + '</b>' + plan +
-    (meta.length ? '<br><span class="muted" style="font-size:13px;">' + meta.join(' · ') + '</span>' : '') +
-    (ev.retro ? '<br><span style="font-size:13px;color:#5B6B85;">' + esc_(ev.retro) + '</span>' : '') + '</p>';
+  var mo = ev.mo ? (LANG_ === 'en' ? (MON_[parseInt(ev.mo, 10)] || ev.mo) : esc_(ev.mo) + '\uC6D4') : '\u2014';
+  var plan = ev.stat === '\uACC4\uD68D\uB9CC \uD655\uC778'
+    ? ' <span style="display:inline-block;padding:1px 8px;border-radius:9px;font-size:11.5px;font-weight:700;background:#fef7e0;color:#9a6700;vertical-align:2px;">' + t_('\uACC4\uD68D\uB9CC \uD655\uC778 (\uAC1C\uCD5C \uAE30\uB85D \uC5C6\uC74C)', 'Planned only (no record it was held)') + '</span>' : '';
+  var sub = '';
+  if (ev.retro) sub += '<span style="display:block;font-size:12.5px;color:#5B6B85;margin-top:2px;">' + esc_(ev.retro) + '</span>';
+  var sb = [];
+  if (ev.scale) sb.push(esc_(ev.scale));
+  if (ev.budget) sb.push(esc_(ev.budget));
+  if (sb.length) sub += '<span style="display:block;font-size:12.5px;color:var(--mut);margin-top:2px;">' + sb.join(' \u00B7 ') + '</span>';
+  var TD_ = 'padding:6px 8px;border-bottom:1px solid #edf1f8;vertical-align:top;';
+  return '<tr><td style="' + TD_ + 'font-weight:700;color:#31456e;white-space:nowrap;">' + mo + '</td>' +
+    '<td style="' + TD_ + '"><b>' + esc_(ev.nm) + '</b>' + plan + sub + '</td>' +
+    '<td style="' + TD_ + '">' + (ev.place ? esc_(ev.place) : '\u2014') + '</td>' +
+    '<td style="' + TD_ + '">' + (ev.who ? esc_(ev.who) : '\u2014') + '</td></tr>';
+}
+function eventTable_(rowsHtml) {
+  var TH_ = 'text-align:left;padding:6px 8px;border-bottom:2px solid #dbe3f2;';
+  return '<div style="overflow-x:auto;"><table style="width:100%;border-collapse:collapse;font-size:13.5px;min-width:430px;">' +
+    '<tr><th style="' + TH_ + '">' + t_('\uC6D4', 'Month') + '</th><th style="' + TH_ + '">' + t_('\uD589\uC0AC', 'Event') + '</th><th style="' + TH_ + '">' + t_('\uC7A5\uC18C', 'Place') + '</th><th style="' + TH_ + '">' + t_('\uB2F4\uB2F9', 'Lead') + '</th></tr>' + rowsHtml + '</table></div>';
 }
 
 function eventsByYear_(evs) {
@@ -737,7 +745,7 @@ function renderEvents_() {
   var g = eventsByYear_(evs);
   var years = Object.keys(g).sort().reverse();
   var sections = years.map(function (yr) {
-    var rowsHtml = g[yr].map(eventRow_).join('');
+    var rowsHtml = eventTable_(g[yr].map(eventRow_).join(''));
     return '<div class="card"><h2><a target="_top" style="color:inherit;text-decoration:none;" href="' +
       esc_((base ? base + '?page=year&fy=' + yr : '?page=year&fy=' + yr) + lq_()) + '">' + esc_(yr) + '</a>' +
       ' <span style="font-size:14px;color:var(--mut);font-weight:400;">' + g[yr].length + t_('건', ' events') + '</span></h2>' + rowsHtml + '</div>';
@@ -780,7 +788,7 @@ function renderYear_(fy) {
     : '<p class="muted" style="margin:0;">N/A</p>';
   var myEvs = evs.filter(function (ev) { return ev.yr === fy; });
   var g = eventsByYear_(myEvs);
-  var evHtml = myEvs.length ? g[fy].map(eventRow_).join('') : '<p class="muted" style="margin:0;">' + t_('기록된 행사가 없습니다.', 'No events recorded.') + '</p>';
+  var evHtml = myEvs.length ? eventTable_(g[fy].map(eventRow_).join('')) : '<p class="muted" style="margin:0;">' + t_('기록된 행사가 없습니다.', 'No events recorded.') + '</p>';
   var inner = '<h1>' + esc_(fy) + t_(' 연도 상세', ' Year in Detail') + '</h1>' +
     '<p class="muted" style="margin:0 0 14px;"><a target="_top" href="' + esc_((base ? base + '?page=officers' : '?page=officers') + lq_()) + '">' + t_('임원 소개', 'Officers') + '</a> · ' +
     '<a target="_top" href="' + esc_((base ? base + '?page=events' : '?page=events') + lq_()) + '">' + t_('행사 목록', 'Events') + '</a></p>' +
@@ -906,6 +914,36 @@ function renderFFF_() {
     t_('봉사자 저녁식사 등 당일 지원 준비', 'Prepare day-of volunteer support such as dinner'),
     t_('당일 비상 연락 체계와 역할별 담당자 명단 확정', 'Finalize the day-of emergency contact chain and assignment roster')
   ];
+  var THF = 'text-align:left;padding:6px 8px;border-bottom:2px solid #dbe3f2;';
+  var TDF = 'padding:6px 8px;border-bottom:1px solid #edf1f8;vertical-align:top;';
+  var TDTF = TDF + 'font-weight:700;color:#31456e;white-space:nowrap;';
+  function tblF(head, rowsHtml) { return '<div style="overflow-x:auto;"><table style="width:100%;border-collapse:collapse;font-size:13.5px;min-width:430px;"><tr>' + head + '</tr>' + rowsHtml + '</table></div>'; }
+  var schedRows = [
+    ['11:00 AM – 3:00 PM', '셋업 — 렌탈·조명·게임 스테이션·등록 테이블·음식 준비', 'Setup — rentals, lighting, game stations, registration table, food'],
+    ['3:00 – 4:30 PM', '봉사자 식사 (컵밥 #1101, 3:20–3:40 부서별 픽업) · 4:00부터 각자 봉사 위치로', 'Volunteer meal (cup rice #1101; pick-up by department 3:20–3:40) · to stations from 4:00'],
+    ['4:00 – 4:30 PM', '좋은이웃부 입장 (Fast Pass)', 'Good Neighbor entry (Fast Pass)'],
+    ['4:30 – 6:00 PM', '전 게임 스테이션·블레싱 카페 OPEN (전 스테이션 5:50 마감)', 'All game stations & Blessing Café open (all stations close at 5:50)'],
+    ['5:50 PM', '예배실 오픈', 'Worship Center opens'],
+    ['6:00 – 7:10 PM', '전원 본당으로 이동해 예배', 'Everyone moves into the Worship Center for worship'],
+    ['7:10 – 7:15 PM', '축도 (류응렬 담임목사)', 'Benediction (Rev. Eung-Ryul Ryu)'],
+    ['7:15 PM', '해산', 'Dismissal'],
+    ['7:15 – 8:00 PM', '청소 — 안수집사회 담당', "Clean-up — deacons' assignment"]
+  ];
+  var schedTable = tblF('<th style="' + THF + '">' + t_('시간', 'Time') + '</th><th style="' + THF + '">' + t_('내용', 'What happens') + '</th>',
+    schedRows.map(function (r) { return '<tr><td style="' + TDTF + '">' + r[0] + '</td><td style="' + TDF + '">' + t_(r[1], r[2]) + '</td></tr>'; }).join(''));
+  var cleanRows = [
+    ['1층', '1F', 'A구역', 'Zone A', '사무실 앞', 'Office front'],
+    ['1층', '1F', 'B구역', 'Zone B', 'Blessing Café와 카페 앞 복도', 'Blessing Café & hallway in front of the café'],
+    ['1층', '1F', 'C구역', 'Zone C', 'MPR', 'MPR'],
+    ['1층', '1F', '지원', 'Support', '수거·봉투조, 롤링 카트조', 'Collection/bagging team, rolling cart team'],
+    ['2층', '2F', 'D구역', 'Zone D', 'CCPC 로비·MPR', 'CCPC lobby·MPR'],
+    ['2층', '2F', 'E구역', 'Zone E', 'Well 안쪽', 'Inside the Well'],
+    ['2층', '2F', 'F구역', 'Zone F', 'Grace·Word Chapel 복도', 'Grace·Word Chapel hallways'],
+    ['2층', '2F', 'G구역', 'Zone G', 'Word Chalet 뒷화장실 복도', 'Word Chalet back restroom hallway'],
+    ['2층', '2F', '지원', 'Support', '카트조', 'Cart team']
+  ];
+  var cleanTable = tblF('<th style="' + THF + '">' + t_('층', 'Floor') + '</th><th style="' + THF + '">' + t_('구역', 'Zone') + '</th><th style="' + THF + '">' + t_('내용', 'Area') + '</th>',
+    cleanRows.map(function (r) { return '<tr><td style="' + TDTF + '">' + t_(r[0], r[1]) + '</td><td style="' + TDF + '">' + t_(r[2], r[3]) + '</td><td style="' + TDF + '">' + t_(r[4], r[5]) + '</td></tr>'; }).join(''));
   var inner = '<h1>' + t_('FFF 준비 자료', 'FFF Preparation Brief') + '</h1>' +
     '<p class="sub">' + t_('지금 준비 중인 행사 · 임원 전용', 'Now preparing · Officers only') + '</p>' +
     '<div class="card"><h2 style="font-size:19px;">🎃 ' + t_('올해 FFF — 10월 31일 (토요일)', "This year's FFF - Saturday, October 31") + ' <span id="kcpcDday2" style="color:#2F6FCE;"></span></h2>' +
@@ -913,22 +951,14 @@ function renderFFF_() {
     '<p style="margin:6px 0 0;">' + t_('오후 4:30 – 7:30 · KCPC · 예상 2,000명 (봉사자 포함) · 특별 순서: 크리스천 일루셔니스트 David Laflin', '4:30 – 7:30 PM · KCPC · About 2,000 expected (incl. volunteers) · Featuring Christian illusionist David Laflin') + '</p>' +
     '<p class="muted" style="font-size:12.5px;">' + t_('출처: 안수집사회 임원 회의록 (2026-09-21), 2026 FFF 공식 일정표', "Sources: Officers' meeting minutes (2026-09-21), 2026 FFF official schedule") + '</p></div>' +
     '<script>(function(){var t=new Date(2026,9,31),n=new Date();t.setHours(0,0,0,0);n.setHours(0,0,0,0);var d=Math.round((t-n)/864e5);var el=document.getElementById("kcpcDday2");if(el&&d>=0)el.textContent="· D-"+d;})();</scr' + 'ipt>' +
-    '<div class="card"><h2>' + t_('올해 당일 흐름 (2026 공식 일정)', "This Year's Run of Show (2026 Official Schedule)") + '</h2>' +
-    li('<b>11:00 AM – 3:00 PM</b> ' + t_('셋업 — 렌탈·조명·게임 스테이션·등록 테이블·음식 준비', 'Setup — rentals, lighting, game stations, registration table, food')) +
-    li('<b>3:00 – 4:30 PM</b> ' + t_('봉사자 식사 (컵밥 #1101, 3:20–3:40 부서별 픽업) · 4:00부터 각자 봉사 위치로', 'Volunteer meal (cup rice #1101; pick-up by department 3:20–3:40) · to stations from 4:00')) +
-    li('<b>4:00 – 4:30 PM</b> ' + t_('좋은이웃부 입장 (Fast Pass)', 'Good Neighbor entry (Fast Pass)')) +
-    li('<b>4:30 – 6:00 PM</b> ' + t_('전 게임 스테이션·블레싱 카페 OPEN (전 스테이션 5:50 마감)', 'All game stations & Blessing Café open (all stations close at 5:50)')) +
-    li('<b>5:50 PM</b> ' + t_('예배실 오픈 · 6:00 – 7:10 PM 전원 본당으로 이동해 예배', 'Worship Center opens · 6:00 – 7:10 PM everyone moves in for worship')) +
-    li('<b>7:10 – 7:15 PM</b> ' + t_('축도 (류응렬 담임목사)', 'Benediction (Rev. Eung-Ryul Ryu)')) +
-    li('<b>7:15 PM</b> ' + t_('해산', 'Dismissal')) +
-    li('<b>7:15 – 8:00 PM</b> ' + t_('청소 — 안수집사회 담당', "Clean-up — deacons' assignment")) +
+    '<div class="card"><h2>' + t_('올해 당일 흐름 (2026 공식 일정)', "This Year's Run of Show (2026 Official Schedule)") + '</h2>' + schedTable +
     '<p class="muted" style="font-size:12.5px;">' + t_('출처: 2026 FFF 공식 일정표', 'Source: 2026 FFF official schedule') + '</p></div>' +
     '<div class="card"><h2>' + t_('작년 운영 규모 (2025년 10월 31일)', "Last Year's Operation (October 31, 2025)") + '</h2>' +
     '<p style="margin:0 0 6px;">' + chip(t_('보안 19명', 'Security 19')) + chip(t_('청소·쓰레기 18명', 'Cleaning/Trash 18')) + chip(t_('합계 37명 배치 계획', '37 assigned (plan)')) + '</p>' +
     '<p style="margin:12px 0 2px;"><b>' + t_('보안 배치 (2025 FFF Security Plan)', 'Security Assignments (2025 FFF Security Plan)') + '</b></p>' + table +
     '<p style="margin:12px 0 2px;"><b>' + t_('청소·쓰레기 배치 (18명)', 'Cleaning & Trash Assignments (18)') + '</b></p>' +
-    li(t_('1층: A구역 (사무실 앞), B구역 (Blessing Café와 카페 앞 복도), C구역 (MPR) + 수거·봉투조와 롤링 카트조', '1F: Zone A (office front), Zone B (Blessing Café & hallway), Zone C (MPR) + collection/bagging and rolling cart teams')) +
-    li(t_('2층: D구역 (CCPC 로비·MPR), E구역 (Well 안쪽), F구역 (Grace·Word Chapel 복도), G구역 (Word Chalet 뒷화장실 복도) + 카트조', '2F: Zone D (CCPC lobby·MPR), Zone E (inside the Well), Zone F (Grace·Word Chapel hallways), Zone G (Word Chalet back restroom hallway) + cart team')) +
+    cleanTable +
+
     li(t_('배치도 원본(2025 FFF Plan Map)에 보안 포인트와 쓰레기통 위치가 층별 지도로 표시돼 있습니다', 'The original plan map shows security points and trash can locations per floor')) +
     '<p class="muted" style="font-size:12.5px;">' + t_('출처: 2025 FFF Security Plan, 2025 FFF Plan Map', 'Sources: 2025 FFF Security Plan, 2025 FFF Plan Map') + '</p></div>' +
     '<div class="card" style="background:#FFFBF2;"><h2>' + t_('작년 회고에서 확인되는 주의점', "Watch-outs from Last Year's Retrospective") + '</h2>' +
@@ -1127,10 +1157,12 @@ function renderPlaybookFull_() {
     ['9월', '정기총회 (결산 보고 · 회장 선출) · 영성수련회 · 회계 마감']
   ];
   var MON3_ = { '10월': 'Oct', '11월': 'Nov', '12월': 'Dec', '1월': 'Jan', '2월': 'Feb', '3월': 'Mar', '4월': 'Apr', '5월': 'May', '6월': 'Jun', '7월': 'Jul', '8월': 'Aug', '9월': 'Sep' };
-  var fixedHtml = FIXED.map(function (f) {
-    return '<div style="display:flex;gap:10px;padding:7px 0;border-top:1px solid #E8F2FF;font-size:13.5px;">' +
-      '<b style="min-width:34px;">' + (LANG_ === 'en' ? (MON3_[f[0]] || f[0]) : f[0]) + '</b><span>' + (LANG_ === 'en' && f[1] === '고정 일정 없음' ? 'No fixed events' : f[1]) + '</span></div>';
-  }).join('');
+  var fixedHtml = '<div style="overflow-x:auto;"><table style="width:100%;border-collapse:collapse;font-size:13.5px;min-width:430px;">' +
+    '<tr><th style="text-align:left;padding:6px 8px;border-bottom:2px solid #dbe3f2;">' + t_('월', 'Month') + '</th><th style="text-align:left;padding:6px 8px;border-bottom:2px solid #dbe3f2;">' + t_('일정', 'Schedule') + '</th></tr>' +
+    FIXED.map(function (f) {
+      return '<tr><td style="padding:6px 8px;border-bottom:1px solid #edf1f8;vertical-align:top;font-weight:700;color:#31456e;white-space:nowrap;">' + (LANG_ === 'en' ? (MON3_[f[0]] || f[0]) : f[0]) + '</td>' +
+        '<td style="padding:6px 8px;border-bottom:1px solid #edf1f8;vertical-align:top;">' + (LANG_ === 'en' && f[1] === '고정 일정 없음' ? 'No fixed events' : f[1]) + '</td></tr>';
+    }).join('') + '</table></div>';
   var inner = '<h1>' + t_('연간 운영 · 행사 플레이북', 'Year & Events Playbook') + '</h1>' +
     '<p class="sub">' + t_('위에는 매년 반복되는 고정 일정, 아래에는 반복 행사별 지난 기록입니다', 'Fixed annual schedule on top; recurring-event records below') + '</p>' +
     '<div style="background:#DCE9FB;color:#14315E;border-radius:14px;padding:11px 14px;font-weight:800;font-size:15px;margin:14px 0 10px;">' + t_('연간 고정 일정 (10월 - 9월)', 'Annual Fixed Schedule (Oct - Sep)') + '</div>' +
