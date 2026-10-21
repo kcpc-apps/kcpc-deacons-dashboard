@@ -310,10 +310,10 @@ function renderDenied_(email) {
       '<p>1. 위 \u2018Switch Google account\u2019를 눌러 교회 계정(kcpc.org)으로 전환하세요.<br>' +
       '2. 이 페이지로 돌아와 \u2018Try again\u2019을 눌러주세요.</p>';
     en = '<h1>Welcome to the Ordained Deacons Dashboard</h1>' +
-      '<p>We are sorry for the inconvenience. This space is for KCPC ordained deacons only. Please sign in with your church account (kcpc.org) and you can use it right away. Follow the steps below to switch accounts and come back.</p>' +
-      '<p>If you are an ordained deacon without a church account, please first contact <b>ithelpdesk@kcpc.org</b> to create your church account, then let the deacons association (<b>deacon.mng@kcpc.org</b>) know. We will open access as soon as we have checked.</p>' +
-      '<p>1. Tap \u2018Switch Google account\u2019 and change to your church (kcpc.org) account.<br>' +
-      '2. Come back here and tap \u2018Try again\u2019.</p>';
+      '<p>This dashboard is for KCPC ordained deacons. Please sign in with your church account (kcpc.org). The steps below show how to switch.</p>' +
+      '<p>No church account? Start with <b>ithelpdesk@kcpc.org</b> to get one, then email <b>deacon.mng@kcpc.org</b> and we\u2019ll set up your access.</p>' +
+      '<p>1. Tap \u2018Switch Google account\u2019 and switch to your church (kcpc.org) account.<br>' +
+      '2. Come back and tap \u2018Try again\u2019.</p>';
   }
   return page_((LANG_ === 'en' ? en : ko) + btns);
 }
