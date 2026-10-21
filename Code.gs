@@ -308,12 +308,14 @@ function renderDenied_(email) {
       '<p>이곳은 KCPC 안수집사님들만 이용하실 수 있는 공간입니다. 교회 계정(kcpc.org)으로 로그인해 주시면 바로 이용하실 수 있습니다. 아래 순서대로 계정을 바꾸어 다시 접속해 주세요.</p>' +
       '<p>교회 계정이 없으신 안수집사님은 먼저 <b>ithelpdesk@kcpc.org</b>로 문의해 교회 계정을 만드신 뒤, 안수집사회(<b>deacon.mng@kcpc.org</b>)로 연락해 주세요. 확인하는 대로 열어 드리겠습니다.</p>' +
       '<p>1. 위 \u2018Switch Google account\u2019를 눌러 교회 계정(kcpc.org)으로 전환하세요.<br>' +
-      '2. 이 페이지로 돌아와 \u2018Try again\u2019을 눌러주세요.</p>';
+      '2. 이 페이지로 돌아와 \u2018Try again\u2019을 눌러주세요.</p>' +
+      '<p>불편을 드려서 죄송합니다.</p>';
     en = '<h1>Welcome to the Ordained Deacons Dashboard</h1>' +
       '<p>This dashboard is for KCPC ordained deacons. Please sign in with your church account (kcpc.org). The steps below show how to switch.</p>' +
       '<p>No church account? Start with <b>ithelpdesk@kcpc.org</b> to get one, then email <b>deacon.mng@kcpc.org</b> and we\u2019ll set up your access.</p>' +
       '<p>1. Tap \u2018Switch Google account\u2019 and switch to your church (kcpc.org) account.<br>' +
-      '2. Come back and tap \u2018Try again\u2019.</p>';
+      '2. Come back and tap \u2018Try again\u2019.</p>' +
+      '<p>Sorry for the inconvenience.</p>';
   }
   return page_((LANG_ === 'en' ? en : ko) + btns);
 }
