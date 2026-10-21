@@ -910,8 +910,19 @@ function renderFFF_() {
     '<p class="sub">' + t_('지금 준비 중인 행사 · 임원 전용', 'Now preparing · Officers only') + '</p>' +
     '<div class="card"><h2 style="font-size:19px;">🎃 ' + t_('올해 FFF — 10월 31일 (토요일)', "This year's FFF - Saturday, October 31") + ' <span id="kcpcDday2" style="color:#2F6FCE;"></span></h2>' +
     '<p style="margin:0;">' + t_('안수집사회 역할: 행사 진행 및 안전 관리(Security) 지원', "Deacons' role: event operations and security support") + '</p>' +
-    '<p class="muted" style="font-size:12.5px;">' + t_('출처: 안수집사회 임원 회의록 (2026-09-21)', "Source: Officers' meeting minutes (2026-09-21)") + '</p></div>' +
+    '<p style="margin:6px 0 0;">' + t_('오후 4:30 – 7:30 · KCPC · 예상 2,000명 (봉사자 포함) · 특별 순서: 크리스천 일루셔니스트 David Laflin', '4:30 – 7:30 PM · KCPC · About 2,000 expected (incl. volunteers) · Featuring Christian illusionist David Laflin') + '</p>' +
+    '<p class="muted" style="font-size:12.5px;">' + t_('출처: 안수집사회 임원 회의록 (2026-09-21), 2026 FFF 공식 일정표', "Sources: Officers' meeting minutes (2026-09-21), 2026 FFF official schedule") + '</p></div>' +
     '<script>(function(){var t=new Date(2026,9,31),n=new Date();t.setHours(0,0,0,0);n.setHours(0,0,0,0);var d=Math.round((t-n)/864e5);var el=document.getElementById("kcpcDday2");if(el&&d>=0)el.textContent="· D-"+d;})();</scr' + 'ipt>' +
+    '<div class="card"><h2>' + t_('올해 당일 흐름 (2026 공식 일정)', "This Year's Run of Show (2026 Official Schedule)") + '</h2>' +
+    li('<b>11:00 AM – 3:00 PM</b> ' + t_('셋업 — 렌탈·조명·게임 스테이션·등록 테이블·음식 준비', 'Setup — rentals, lighting, game stations, registration table, food')) +
+    li('<b>3:00 – 4:30 PM</b> ' + t_('봉사자 식사 (컵밥 #1101, 3:20–3:40 부서별 픽업) · 4:00부터 각자 봉사 위치로', 'Volunteer meal (cup rice #1101; pick-up by department 3:20–3:40) · to stations from 4:00')) +
+    li('<b>4:00 – 4:30 PM</b> ' + t_('좋은이웃부 입장 (Fast Pass)', 'Good Neighbor entry (Fast Pass)')) +
+    li('<b>4:30 – 6:00 PM</b> ' + t_('전 게임 스테이션·블레싱 카페 OPEN (전 스테이션 5:50 마감)', 'All game stations & Blessing Café open (all stations close at 5:50)')) +
+    li('<b>5:50 PM</b> ' + t_('예배실 오픈 · 6:00 – 7:10 PM 전원 본당으로 이동해 예배', 'Worship Center opens · 6:00 – 7:10 PM everyone moves in for worship')) +
+    li('<b>7:10 – 7:15 PM</b> ' + t_('축도 (류응렬 담임목사)', 'Benediction (Rev. Eung-Ryul Ryu)')) +
+    li('<b>7:15 PM</b> ' + t_('해산', 'Dismissal')) +
+    li('<b>7:15 – 8:00 PM</b> ' + t_('청소 — 안수집사회 담당', "Clean-up — deacons' assignment")) +
+    '<p class="muted" style="font-size:12.5px;">' + t_('출처: 2026 FFF 공식 일정표', 'Source: 2026 FFF official schedule') + '</p></div>' +
     '<div class="card"><h2>' + t_('작년 운영 규모 (2025년 10월 31일)', "Last Year's Operation (October 31, 2025)") + '</h2>' +
     '<p style="margin:0 0 6px;">' + chip(t_('보안 19명', 'Security 19')) + chip(t_('청소·쓰레기 18명', 'Cleaning/Trash 18')) + chip(t_('합계 37명 배치 계획', '37 assigned (plan)')) + '</p>' +
     '<p style="margin:12px 0 2px;"><b>' + t_('보안 배치 (2025 FFF Security Plan)', 'Security Assignments (2025 FFF Security Plan)') + '</b></p>' + table +
