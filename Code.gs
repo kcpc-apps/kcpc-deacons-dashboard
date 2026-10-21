@@ -291,9 +291,7 @@ function renderDenied_(email) {
   var btns = '';
   if (!isKcpc) {
     btns = '<p><a class="btn" target="_blank" rel="noopener noreferrer" href="https://myaccount.google.com/">Switch Google account</a>' +
-      '<a class="btn" href="">Try again</a></p>' +
-      '<p class="sub">1. Tap \u2018Switch Google account\u2019 and change to your church (kcpc.org) account.<br>' +
-      '2. Come back here and tap \u2018Try again\u2019.</p>';
+      '<a class="btn" href="">Try again</a></p>';
   }
   var ko, en;
   if (isKcpc) {
@@ -312,14 +310,18 @@ function renderDenied_(email) {
       '<p>불편을 드려 죄송합니다. 이곳은 KCPC 안수집사님들만 이용하실 수 있는 공간입니다. 교회 계정(kcpc.org)으로 로그인해 주시면 바로 이용하실 수 있습니다. 아래 순서대로 계정을 바꾸어 다시 접속해 주세요.</p>' +
       '<p>교회 계정이 없으신 안수집사님은 <b>ithelpdesk@kcpc.org</b> 로 문의해 주세요.</p>' +
       '<p>1. 위 \u2018Switch Google account\u2019를 눌러 교회 계정(kcpc.org)으로 전환하세요.<br>' +
-      '2. 이 페이지로 돌아와 \u2018Try again\u2019을 눌러주세요.</p>' +
-      '<p class="foot">안전을 위해 접속 기록이 남습니다.</p>';
+      '2. 이 페이지로 돌아와 \u2018Try again\u2019을 눌러주세요.</p>';
     en = '<h1>Welcome to the Ordained Deacons Dashboard</h1>' +
       '<p>We are sorry for the inconvenience. This space is for KCPC ordained deacons only. Please sign in with your church account (kcpc.org) and you can use it right away. Follow the steps below to switch accounts and come back.</p>' +
       '<p>If you are an ordained deacon without a church account, please contact <b>ithelpdesk@kcpc.org</b>.</p>' +
-      '<p class="foot">For security, visits to this page are recorded.</p>';
+      '<p>1. Tap \u2018Switch Google account\u2019 and change to your church (kcpc.org) account.<br>' +
+      '2. Come back here and tap \u2018Try again\u2019.</p>';
   }
-  return page_((LANG_ === 'en' ? en : ko) + btns);
+  var note = '';
+  if (!isKcpc) {
+    note = '<p class="foot">' + t_('접속 기록이 남습니다. 문의: ', 'Visits to this page are recorded. Contact: ') + esc_(CONTACT_EMAIL) + '</p>';
+  }
+  return page_((LANG_ === 'en' ? en : ko) + btns + note);
 }
 function renderHome_(email) {
   var d = readData_();
