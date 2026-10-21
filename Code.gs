@@ -298,13 +298,11 @@ function renderDenied_(email) {
     ko = '<h1>안수집사회 대시보드에 오신 것을 환영합니다</h1>' +
       '<p>교회 계정으로 로그인은 되셨는데, 아직 명단에 등록이 안 된 상태입니다. 임원단에게 문의해 주시면 바로 등록해 드립니다.</p>' +
       (offList ? '<p style="line-height:1.9;">' + offList + '</p>' : '') +
-      '<p>그룹 메일: <b>' + c + '</b></p>' +
-      '<p class="foot">안전을 위해 접속 기록이 남습니다.</p>';
+      '<p>그룹 메일: <b>' + c + '</b></p>';
     en = '<h1>Welcome to the Ordained Deacons Dashboard</h1>' +
       '<p>You are signed in with your church account, but your account is not on the list yet. Please contact the officers and we will add you right away.</p>' +
       (offList ? '<p style="line-height:1.9;">' + offList + '</p>' : '') +
-      '<p>Group email: <b>' + c + '</b></p>' +
-      '<p class="foot">For security, visits to this page are recorded.</p>';
+      '<p>Group email: <b>' + c + '</b></p>';
   } else {
     ko = '<h1>안수집사회 대시보드에 오신 것을 환영합니다</h1>' +
       '<p>불편을 드려 죄송합니다. 이곳은 KCPC 안수집사님들만 이용하실 수 있는 공간입니다. 교회 계정(kcpc.org)으로 로그인해 주시면 바로 이용하실 수 있습니다. 아래 순서대로 계정을 바꾸어 다시 접속해 주세요.</p>' +
@@ -317,13 +315,11 @@ function renderDenied_(email) {
       '<p>1. Tap \u2018Switch Google account\u2019 and change to your church (kcpc.org) account.<br>' +
       '2. Come back here and tap \u2018Try again\u2019.</p>';
   }
-  var note = '';
   var bottom = '';
   if (!isKcpc) {
-    note = '<p class="foot">' + t_('안전을 위해 접속 기록이 남습니다.', 'For security, visits to this page are recorded.') + '</p>';
     bottom = '<p class="foot" style="margin-top:2px">Deacon.mng@kcpc.org</p>';
   }
-  return page_((LANG_ === 'en' ? en : ko) + btns + note, '', bottom);
+  return page_((LANG_ === 'en' ? en : ko) + btns, '', bottom);
 }
 function renderHome_(email) {
   var d = readData_();
