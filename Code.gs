@@ -113,17 +113,21 @@ function writeLog_(email, status) {
 }
 
 var LANG_ = 'ko';
+var MEMBERVIEW_ = false;
+var ISOFFICER_ = false;
 var CURPAGE_ = 'home';
 var CURQS_ = '';
 var ROLE_EN_ = { '회장': 'President', '부회장': 'Vice President', '총무': 'General Affairs', '회계': 'Treasurer', '서기': 'Secretary', '기획': 'Planning' };
 function t_(ko, en) { return LANG_ === 'en' ? en : ko; }
-function lq_() { return LANG_ === 'en' ? '&lang=en' : ''; }
+function lq_() { return (LANG_ === 'en' ? '&lang=en' : '') + vq_(); }
+function vq_() { return MEMBERVIEW_ ? '&view=member' : ''; }
+function effOfficer_(email) { return isOfficer_(email) && !MEMBERVIEW_; }
 function foot_() { return '<p class="foot">' + t_('문의: ', 'Contact: ') + esc_(CONTACT_EMAIL) + '</p>'; }
 function role_(r) { return LANG_ === 'en' ? (ROLE_EN_[r] || r) : r; }
 function langBar_() {
   var base = baseUrl_();
   function u(l) {
-    var qs = '?page=' + CURPAGE_ + CURQS_ + (l === 'en' ? '&lang=en' : '');
+    var qs = '?page=' + CURPAGE_ + CURQS_ + (l === 'en' ? '&lang=en' : '') + vq_();
     return esc_(base ? base + qs : qs);
   }
   var ko = LANG_ === 'ko' ? '<b>한글</b>' : '<a target="_top" href="' + u('ko') + '">한글</a>';
@@ -152,13 +156,20 @@ function doGet(e) {
     status = 'DENIED';
   }
 
+  ISOFFICER_ = (status === 'ALLOWED') && isOfficer_(email);
+  MEMBERVIEW_ = ISOFFICER_ && !!(e && e.parameter && e.parameter.view === 'member');
+
   var out;
   if (status !== 'ALLOWED') {
     writeLog_(email, status);
     out = wrap_(renderDenied_(email));
   } else if (page === 'report' || page === 'financial-report') {
-    writeLog_(email, 'REPORT_VIEW');
-    return reportPage_(!!(e && e.parameter && e.parameter.from === 'dashboard'), email);
+    if (effOfficer_(email)) {
+      writeLog_(email, 'REPORT_VIEW');
+      return reportPage_(!!(e && e.parameter && e.parameter.from === 'dashboard'), email);
+    }
+    writeLog_(email, 'REPORT_DENIED');
+    return wrap_(renderOfficerOnly_());
   } else if (page === 'members') {
     writeLog_(email, 'MEMBERS_VIEW');
     return wrap_(renderMembers_());
@@ -166,56 +177,56 @@ function doGet(e) {
     writeLog_(email, 'OFFICERS_VIEW');
     return wrap_(renderOfficers_(email));
   } else if (page === 'events') {
-    if (isOfficer_(email)) {
+    if (effOfficer_(email)) {
       writeLog_(email, 'EVENTS_VIEW');
       return wrap_(renderEvents_());
     }
     writeLog_(email, 'EVENTS_DENIED');
     return wrap_(renderOfficerOnly_());
   } else if (page === 'year') {
-    if (isOfficer_(email)) {
+    if (effOfficer_(email)) {
       writeLog_(email, 'YEAR_VIEW');
       return wrap_(renderYear_((e && e.parameter && e.parameter.fy) || ''));
     }
     writeLog_(email, 'YEAR_DENIED');
     return wrap_(renderOfficerOnly_());
   } else if (page === 'resources') {
-    if (isOfficer_(email)) {
+    if (effOfficer_(email)) {
       writeLog_(email, 'RESOURCES_VIEW');
       return wrap_(renderResources_());
     }
     writeLog_(email, 'RESOURCES_DENIED');
     return wrap_(renderOfficerOnly_());
   } else if (page === 'playbook') {
-    if (isOfficer_(email)) {
+    if (effOfficer_(email)) {
       writeLog_(email, 'PLAYBOOK_VIEW');
       return wrap_(renderPlaybookFull_());
     }
     writeLog_(email, 'PLAYBOOK_DENIED');
     return wrap_(renderOfficerOnly_());
   } else if (page === 'first30') {
-    if (isOfficer_(email)) {
+    if (effOfficer_(email)) {
       writeLog_(email, 'FIRST30_VIEW');
       return wrap_(renderFirst30_());
     }
     writeLog_(email, 'FIRST30_DENIED');
     return wrap_(renderOfficerOnly_());
   } else if (page === 'numbers') {
-    if (isOfficer_(email)) {
+    if (effOfficer_(email)) {
       writeLog_(email, 'NUMBERS_VIEW');
       return wrap_(renderNumbers_());
     }
     writeLog_(email, 'NUMBERS_DENIED');
     return wrap_(renderOfficerOnly_());
   } else if (page === 'handover') {
-    if (isOfficer_(email)) {
+    if (effOfficer_(email)) {
       writeLog_(email, 'HANDOVER_VIEW');
       return wrap_(renderHandover_());
     }
     writeLog_(email, 'HANDOVER_DENIED');
     return wrap_(renderOfficerOnly_());
   } else if (page === 'fff') {
-    if (isOfficer_(email)) {
+    if (effOfficer_(email)) {
       writeLog_(email, 'FFF_VIEW');
       return wrap_(renderFFF_());
     }
@@ -283,9 +294,22 @@ function headerBar_() {
 function footerBar_() {
   return '<div class="ftr"><img class="ftrLogo" src="' + LOGO_FTR_ + '" alt="Korean Central Presbyterian Church"><p class="ftrOrg">' + ORG_NAME + '</p><p class="ftrMail">Deacon.mng@kcpc.org</p></div>';
 }
+function viewBar_() {
+  if (!ISOFFICER_) return '';
+  var base = baseUrl_();
+  var qs = '?page=' + CURPAGE_ + CURQS_ + (LANG_ === 'en' ? '&lang=en' : '');
+  if (MEMBERVIEW_) {
+    return '<div style="background:#F26A1B;color:#fff;padding:9px 14px;font-family:sans-serif;font-size:13.5px;font-weight:700;text-align:center;">' +
+      t_('비임원용으로 미리보는 중입니다', 'Previewing the non-officer view') +
+      ' · <a target="_top" href="' + esc_(base ? base + qs : qs) + '" style="color:#fff;text-decoration:underline;">' + t_('임원용으로 돌아가기', 'Back to officer view') + '</a></div>';
+  }
+  return '<div style="background:#EDE9DC;padding:7px 14px;font-family:sans-serif;font-size:13px;text-align:center;">' +
+    t_('임원용으로 보는 중입니다', 'Officer view') +
+    ' · <a target="_top" href="' + esc_((base ? base + qs : qs) + '&view=member') + '" style="color:#000;font-weight:700;">' + t_('비임원용으로 미리보기', 'Preview as non-officer') + '</a></div>';
+}
 function page_(inner, top) {
   return '<!doctype html><html><head><meta charset="utf-8"><style>' + CSS_ + '</style></head><body>' +
-    headerBar_() + (top || '') + '<div class="wrap">' + inner + '</div>' + footerBar_() + '</body></html>';
+    headerBar_() + viewBar_() + (top || '') + '<div class="wrap">' + inner + '</div>' + footerBar_() + '</body></html>';
 }
 
 function renderDenied_(email) {
@@ -354,10 +378,11 @@ function renderHome_(email) {
       '<p class="muted" style="margin:0 0 4px">' + t_('다가오는 행사 티켓을 구매하세요', 'Buy tickets for upcoming events') + '</p>' +
       '<a class="btn" target="_blank" rel="noopener noreferrer" href="' + esc_(d.ticket_url) + '">' + t_('티켓 구매하기', 'Buy Tickets') + '</a></div>'
     : '';
-  var reportCard =
+  var reportCard = effOfficer_(email) ?
     '<div class="card"><h2>' + t_('회계 보고서', 'Financial Report') + '</h2>' +
-    '<p class="muted" style="margin:0 0 4px">' + t_('FY2023 ~ FY2026 수입, 지출, 이월금', 'Income, expenses and balance, FY2023 to FY2026') + '</p>' +
-    '<a class="btn" target="_top" href="' + esc_(reportUrl) + '">' + t_('보고서 보기', 'View Financial Report') + '</a></div>';
+    '<p class="muted" style="margin:0 0 4px">' + t_('FY2023 ~ FY2026 수입, 지출, 이월금 (임원 전용)', 'Income, expenses and balance, FY2023 to FY2026 (officers only)') + '</p>' +
+    '<a class="btn" target="_top" href="' + esc_(reportUrl) + '">' + t_('보고서 보기', 'View Financial Report') + '</a></div>'
+    : '';
   var membersCard =
     '<div class="card"><h2>' + t_('회원 명단', 'Members') + '</h2>' +
     '<p class="muted" style="margin:0 0 4px">' + t_('안수집사회 회원 이름과 교회 이메일', 'Member names and church email') + '</p>' +
@@ -366,13 +391,13 @@ function renderHome_(email) {
     '<div class="card"><h2>' + t_('임원 소개', 'Officers') + '</h2>' +
     '<p class="muted" style="margin:0 0 4px">' + t_('현재 임원과 역대 임원', 'Current and past officers') + '</p>' +
     '<a class="btn" target="_top" href="' + esc_((base ? base + '?page=officers' : '?page=officers') + lq_()) + '">' + t_('임원 소개 보기', 'View Officers') + '</a></div>';
-  var handoverCard = isOfficer_(email)
+  var handoverCard = effOfficer_(email)
     ? '<div class="card"><h2>' + t_('임원용 자료', 'Officer Resources') + '</h2>' +
       '<p class="muted" style="margin:0 0 4px">' + t_('임원을 위한 자료 모음 (임원 전용)', 'Resources for officers (officers only)') + '</p>' +
       '<a class="btn" target="_top" href="' + esc_((base ? base + '?page=resources' : '?page=resources') + lq_()) + '">' + t_('자료 보기', 'View Resources') + '</a></div>'
     : '';
-  var fffCard = isOfficer_(email)
-    ? '<div class="card"><h2>Fall Family Festival (FFF)</h2>' +
+  var fffCard = effOfficer_(email)
+    ? '<div class="card" id="kcpcFffCard"><h2>Fall Family Festival (FFF)</h2>' +
       '<p class="muted" style="margin:0 0 4px">' + t_('10월 31일 (토) · 안전 관리 지원', 'Sat, Oct 31 · Security support') + ' · <span id="kcpcDday"></span></p>' +
       '<a class="btn pri" target="_top" href="' + esc_((base ? base + '?page=fff' : '?page=fff') + lq_()) + '">' + t_('준비 자료 보기', 'View Prep Brief') + '</a></div>' +
       '<script>(function(){var t=new Date(2026,9,31),n=new Date();t.setHours(0,0,0,0);n.setHours(0,0,0,0);var d=Math.round((t-n)/864e5);var el=document.getElementById("kcpcDday");if(el&&d>=0)el.textContent="D-"+d;})();</scr' + 'ipt>'
@@ -384,12 +409,22 @@ function renderHome_(email) {
   var sec1 = evCards ? secHead('준비 중인 행사', 'Events in Preparation', true) + evCards : '';
   var sec2 = secHead('현재 안수집사회 모습', 'Our Association Today', !sec1) +
     duesCard + reportCard + membersCard + officersCard + handoverCard;
+  var revivalPastCard =
+    '<div class="card"><h2>' + t_('부흥회 봉사', 'Revival Volunteers') + '</h2>' +
+    '<p class="muted" style="margin:0 0 4px">' + t_('10/15(목) ~ 10/17(토) 교통 봉사', 'Traffic volunteers, Oct 15 (Thu) to 17 (Sat)') + '</p>' +
+    '<p class="muted" style="margin:0">' + t_('종료된 행사입니다', 'This event has ended') + '</p></div>';
+  var fffMoveScript = effOfficer_(email) ?
+    '<script>(function(){var n=new Date();n.setHours(0,0,0,0);var e=new Date(2026,9,31);if(n>e){var c=document.getElementById("kcpcFffCard"),p=document.getElementById("kcpcFffPast");if(c&&p){p.appendChild(c);var d=document.getElementById("kcpcDday");if(d)d.textContent="' + t_('종료', 'Ended') + '";}}})();</scr' + 'ipt>'
+    : '';
+  var sec3 = secHead('예전 행사', 'Past Events', false) +
+    '<div id="kcpcFffPast"></div>' + revivalPastCard + fffMoveScript;
   return page_(
     '<span class="eb">FY2027 ORDAINED DEACONS</span>' +
     '<h1>' + t_('안수집사회 대시보드', 'Ordained Deacons Dashboard') + '</h1>' +
     '<p class="sub">' + t_('로그인 계정: ', 'Logged in as ') + esc_(email) + '</p>' +
     sec1 +
-    sec2);
+    sec2 +
+    sec3);
 }
 
 // 한글 이름의 초성 문자열 (예: 최혜웅 -> ㅊㅎㅇ). 초성 검색용.
