@@ -391,6 +391,25 @@ function renderHome_(email) {
     '<div class="card"><h2>' + t_('임원 소개', 'Officers') + '</h2>' +
     '<p class="muted" style="margin:0 0 4px">' + t_('현재 임원과 역대 임원', 'Current and past officers') + '</p>' +
     '<a class="btn" target="_top" href="' + esc_((base ? base + '?page=officers' : '?page=officers') + lq_()) + '">' + t_('임원 소개 보기', 'View Officers') + '</a></div>';
+  var PRAYER_SCHED_URL_ = 'https://docs.google.com/spreadsheets/d/17XOpcsKF-JuEIkvLDHSTPYfcU3yoWhkBfjApfP2Qdak/edit';
+  var PRAYER_GUIDE_URL_ = 'https://docs.google.com/document/d/1fXZeqd77Q95bkI1a1VH8D0bynSR_Uc42foe4BRLrC6E/edit';
+  var prayerCard =
+    '<div class="card"><h2>' + t_('토요새벽기도회 대표기도', 'Saturday Dawn Prayer') + '</h2>' +
+    '<p style="margin:0 0 2px">' + t_('이번 주 토요일', 'This Saturday') + ': <b id="kcpcPrThis">-</b></p>' +
+    '<p class="muted" style="margin:0 0 4px">' + t_('다음 주', 'Next week') + ': <span id="kcpcPrNext">-</span></p>' +
+    '<p class="muted" style="margin:0 0 4px">' + t_('기도 시간 3~4분 (3분 30초 적정) · 정장과 넥타이 착용 · 기도문은 서면으로 준비해 주세요', 'Prayer 3 to 4 minutes (3:30 ideal), suit and tie, and please prepare your prayer in writing') + '</p>' +
+    '<p class="muted" style="margin:0 0 4px">' + t_('순서를 바꾸려면 대신해 주실 분과 상의한 뒤 kmo@kcpc.org로 알려 주세요', 'To change your turn, arrange a substitute and email kmo@kcpc.org') + '</p>' +
+    '<a class="btn" target="_blank" rel="noopener noreferrer" href="' + esc_(PRAYER_SCHED_URL_) + '">' + t_('전체 순서표 보기', 'View Full Schedule') + '</a> ' +
+    '<a class="btn" target="_blank" rel="noopener noreferrer" href="' + esc_(PRAYER_GUIDE_URL_) + '">' + t_('대표기도자 안내 사항', 'Guidelines') + '</a></div>' +
+    '<script>(function(){var S=[["2026-10-03","김아식 장로"],["2026-10-10","이경흠2"],["2026-10-17","교회설립 53주년"],["2026-10-24","이종명3"],["2026-10-31","이동민2"],["2026-11-07","이승열"],["2026-11-14","김대준"],["2026-11-21","김요섭2"],["2026-11-28","김용기2"],["2026-12-05","김재성"],["2026-12-12","노영호1"],["2026-12-19","박성준2"],["2026-12-26","서태석"],["2027-01-02","연말·연초 특별 새벽기도회"],["2027-01-09","송민규2"],["2027-01-16","오진용"],["2027-01-23","이중철2"],["2027-01-30","이주한"],["2027-02-06","장영철2"],["2027-02-13","조태홍"],["2027-02-20","김윤호"],["2027-02-27","김현준3"],["2027-03-06","정용우"],["2027-03-13","주성진"],["2027-03-20","장엄한"],["2027-03-27","고난주간 특별 새벽기도회"],["2027-04-03","최혜웅"],["2027-04-10","이병준"],["2027-04-17","한상필"],["2027-04-24","박용석"],["2027-05-01","손병조"],["2027-05-08","김주동"],["2027-05-15","서성의"],["2027-05-22","이태영3"],["2027-05-29","신철우"],["2027-06-05","이수경3"],["2027-06-12","윤기상"],["2027-06-19","전원정"],["2027-06-26","이덕기"],["2027-07-03","최준호1"],["2027-07-10","김신동"],["2027-07-17","신동의"],["2027-07-24","민승기2"],["2027-07-31","서창덕"],["2027-08-07","박재윤"],["2027-08-14","김성덕2"],["2027-08-21","김영왕"],["2027-08-28","김인"],["2027-09-04","김종훈1"],["2027-09-11","이준표"],["2027-09-18","김필호"],["2027-09-25","노용수"],["2027-10-02","류충렬"],["2027-10-09","마영민"],["2027-10-16","홍남원"],["2027-10-23","권순민"],["2027-10-30","이재성6"],["2027-11-06","교회설립 54주년"],["2027-11-13","박동원"],["2027-11-20","장용범"],["2027-11-27","정요셉2"],["2027-12-04","박앤디"],["2027-12-11","임재윤"],["2027-12-18","강상용"],["2027-12-25","박정상"]];var en=' + (LANG_ === 'en' ? 'true' : 'false') + ';' +
+    'function fmt(d){var p=d.split("-");var dt=new Date(+p[0],+p[1]-1,+p[2]);' +
+    'return en?dt.toLocaleDateString("en-US",{month:"short",day:"numeric"}):(+p[1])+"\uC6D4 "+(+p[2])+"\uC77C";}' +
+    'var n=new Date();n.setHours(0,0,0,0);var idx=-1;' +
+    'for(var i=0;i<S.length;i++){var q=S[i][0].split("-");var sd=new Date(+q[0],+q[1]-1,+q[2]);if(sd>=n){idx=i;break;}}' +
+    'var t1=document.getElementById("kcpcPrThis"),t2=document.getElementById("kcpcPrNext");' +
+    'if(idx>=0){if(t1)t1.textContent=fmt(S[idx][0])+" · "+S[idx][1];' +
+    'if(t2)t2.textContent=(idx+1<S.length)?fmt(S[idx+1][0])+" · "+S[idx+1][1]:"-";}' +
+    'else{if(t1)t1.textContent=en?"Schedule to be announced":"\uC21C\uC11C \uC548\uB0B4 \uC608\uC815";if(t2)t2.textContent="-";}})();</scr' + 'ipt>';
   var handoverCard = effOfficer_(email)
     ? '<div class="card"><h2>' + t_('임원용 자료', 'Officer Resources') + '</h2>' +
       '<p class="muted" style="margin:0 0 4px">' + t_('임원을 위한 자료 모음 (임원 전용)', 'Resources for officers (officers only)') + '</p>' +
@@ -408,7 +427,7 @@ function renderHome_(email) {
   var evCards = fffCard + signupCard + ticketCard;
   var sec1 = evCards ? secHead('준비 중인 행사', 'Events in Preparation', true) + evCards : '';
   var sec2 = secHead('현재 안수집사회 모습', 'Our Association Today', !sec1) +
-    duesCard + reportCard + membersCard + officersCard + handoverCard;
+    prayerCard + duesCard + reportCard + membersCard + officersCard + handoverCard;
   var revivalPastCard =
     '<div class="card"><h2>' + t_('부흥회 봉사', 'Revival Volunteers') + '</h2>' +
     '<p class="muted" style="margin:0 0 4px">' + t_('10/15(목) ~ 10/17(토) 교통 봉사', 'Traffic volunteers, Oct 15 (Thu) to 17 (Sat)') + '</p>' +
