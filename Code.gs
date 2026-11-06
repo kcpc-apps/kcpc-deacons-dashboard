@@ -362,11 +362,22 @@ function renderHome_(email) {
   var asOf = d.as_of ? (LANG_ === 'en' ? ' · as of ' + esc_(d.as_of) : ' · ' + esc_(d.as_of) + ' 기준') : '';
   var base = baseUrl_();
   var reportUrl = (base ? base + '?page=financial-report&from=dashboard' : '?page=financial-report&from=dashboard') + lq_();
+  var zeffyGuide =
+    '<p class="muted" style="margin:10px 0 0">' + t_('수수료 없이 회비 전액이 안수집사회에 들어옵니다', 'No fees \u2014 your full dues go to the association') + '</p>' +
+    '<details style="margin-top:8px"><summary style="cursor:pointer;font-size:14px;font-weight:600">' + t_('왜 Zeffy로 내나요?', 'Why pay with Zeffy?') + '</summary>' +
+    '<div class="muted" style="font-size:13px;line-height:1.65;margin-top:6px">' +
+    t_('Zeffy는 비영리단체를 위해 만들어진 결제 플랫폼이라 안심하고 쓰실 수 있습니다.', 'Zeffy is a payment platform built for nonprofits, so you can use it with confidence.') + '<br>' +
+    '\u00B7 ' + t_('수수료가 없습니다. 카드 수수료까지 Zeffy가 부담해서 회비 $130 전액이 안수집사회에 들어옵니다.', 'There are no fees. Zeffy covers even the card fees, so your full $130 goes to the association.') + '<br>' +
+    '\u00B7 ' + t_('납부 즉시 기록이 남아 누가 납부했는지 정확히 확인되고, 영수증이 이메일로 발송됩니다.', 'Payments are recorded right away, so we can confirm exactly who paid, and a receipt is emailed to you.') + '<br>' +
+    '\u00B7 ' + t_('카드 정보는 Zeffy 결제 화면에서만 입력되며, 안수집사회나 개인이 보관하지 않습니다.', 'Your card details are entered only on the Zeffy payment page and are never stored by the association or any individual.') + '<br>' +
+    '\u00B7 ' + t_('납부 현황은 안수집사회 대시보드에 매일 아침 자동 반영됩니다.', 'Payment status is updated on this dashboard every morning.') + '<br>' +
+    t_('\u203B 결제 화면에 표시되는 Zeffy 팁(기본 17%)은 선택 사항입니다.', 'Note: the Zeffy tip shown at checkout (17% by default) is optional.') +
+    '</div></details>';
   var duesCard =
     '<div class="card"><h2>' + t_('FY2027 회비 현황', 'FY2027 Dues') + '</h2>' +
     '<div class="row"><div><div class="big">' + d.paid_count + '<small>' + t_(' 명 납부', ' paid') + '</small></div></div>' +
     '<div><div class="big">' + money_(d.paid_total) + '<small>' + t_(' 총액', ' total') + '</small></div></div></div>' +
-    '<p class="muted">' + t_('연회비 1인 $130', '$130 per person') + asOf + '</p>' + payBtn + '</div>';
+    '<p class="muted">' + t_('연회비 1인 $130', '$130 per person') + asOf + '</p>' + payBtn + zeffyGuide + '</div>';
   var signupCard = (d.signup_url && /^https:\/\//.test(d.signup_url))
     ? '<div class="card"><h2>' + t_('부흥회 봉사 신청', 'Revival Volunteers') + '</h2>' +
       '<p class="muted" style="margin:0 0 4px">' + t_('10/15(목) ~ 10/17(토) 교통 봉사자 신청', 'Traffic volunteers, Oct 15 (Thu) to 17 (Sat)') + '</p>' +
