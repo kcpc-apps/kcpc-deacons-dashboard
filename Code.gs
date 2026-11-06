@@ -385,7 +385,7 @@ function renderHome_(email) {
     : '';
   var membersCard =
     '<div class="card"><h2>' + t_('회원 명단', 'Members') + '</h2>' +
-    '<p class="muted" style="margin:0 0 4px">' + t_('안수집사회 회원 이름과 교회 이메일', 'Member names and church email') + '</p>' +
+    '<p class="muted" style="margin:0 0 4px">' + t_('안수집사회 회원 이름과 이메일', 'Member names and email') + '</p>' +
     '<a class="btn" target="_top" href="' + esc_((base ? base + '?page=members' : '?page=members') + lq_()) + '">' + t_('명단 보기', 'View Members') + '</a></div>';
   var officersCard =
     '<div class="card"><h2>' + t_('임원 소개', 'Officers') + '</h2>' +
@@ -486,12 +486,10 @@ function renderMembers_() {
   var body = rows.map(function (r) {
     var ko = String(r[0]).trim(), en = String(r[1] || '').trim(), mail = String(r[2] || '').trim();
     var inf = info[ko.replace(/\d+$/, '')] || {};
-    var em = '';
-    if (mail && /@kcpc\.org$/i.test(mail)) em = mail;
-    else if (inf.em && /@kcpc\.org$/i.test(inf.em)) em = inf.em;
+    var em = mail || inf.em || '';
     var cell = em
       ? '<a href="mailto:' + esc_(em) + '" target="_top" style="color:#000000">' + esc_(em) + '</a>'
-      : '<span class="muted">' + t_('개인 메일 사용', 'Uses personal email') + '</span>';
+      : '<span class="muted">' + t_('이메일 없음', 'No email') + '</span>';
     if (inf.ph) cell += '<br><span style="font-size:13px;color:#5B6B85;">' + esc_(inf.ph) + '</span>';
     var photo = inf.img
       ? '<img src="data:image/jpeg;base64,' + inf.img + '" alt="" style="width:48px;height:48px;border-radius:50%;object-fit:cover;">'
