@@ -44,7 +44,7 @@ function setup() {
     var d = ss.insertSheet('Data');
     d.getRange('A1:B1').setValues([['key', 'value']]).setFontWeight('bold');
     d.getRange('A2:B6').setValues([
-      ['target', 94],
+      ['target', 88],
       ['paid_count', 1],
       ['paid_total', 130],
       ['as_of', '2026-10-11'],
@@ -72,7 +72,7 @@ function readAllowlist_() {
 }
 
 function readData_() {
-  var out = { target: 94, paid_count: 0, paid_total: 0, as_of: '', pay_link_enabled: false, signup_url: '', signup_count: 0, ticket_url: '' };
+  var out = { target: 88, paid_count: 0, paid_total: 0, as_of: '', pay_link_enabled: false, signup_url: '', signup_count: 0, ticket_url: '' };
   try {
     var ss = getSs_();
     var sh = ss && ss.getSheetByName('Data');
@@ -511,7 +511,7 @@ function renderHome_(email) {
     return '<p style="margin:' + (first ? '2px' : '22px') + ' 2px 6px;font-size:17px;font-weight:800;color:#000;">' + t_(ko, en) + '</p><div style="width:34px;height:3px;background:#F26A1B;border-radius:2px;margin:0 2px 12px;"></div>';
   };
   var evCards = fffCard + signupCard + ticketCard;
-  var sec1 = evCards ? secHead('준비 중인 행사', 'Events in Preparation', true) + evCards : '';
+  var sec1 = evCards ? '<div id="kcpcSec1">' + secHead('준비 중인 행사', 'Events in Preparation', true) + evCards + '</div>' : '';
   var sec2 = secHead('현재 안수집사회 모습', 'Our Association Today', !sec1) +
     prayerCard + duesCard + reportCard + membersCard + officersCard + handoverCard;
   var revivalPastCard =
@@ -519,7 +519,7 @@ function renderHome_(email) {
     '<p class="muted" style="margin:0 0 4px">' + t_('10/15(목) ~ 10/17(토) 교통 봉사', 'Traffic volunteers, Oct 15 (Thu) to 17 (Sat)') + '</p>' +
     '<p class="muted" style="margin:0">' + t_('종료된 행사입니다', 'This event has ended') + '</p></div>';
   var fffMoveScript = effOfficer_(email) ?
-    '<script>(function(){var n=new Date();n.setHours(0,0,0,0);var e=new Date(2026,9,31);if(n>e){var c=document.getElementById("kcpcFffCard"),p=document.getElementById("kcpcFffPast");if(c&&p){p.appendChild(c);var d=document.getElementById("kcpcDday");if(d)d.textContent="' + t_('종료', 'Ended') + '";}}})();</scr' + 'ipt>'
+    '<script>(function(){var n=new Date();n.setHours(0,0,0,0);var e=new Date(2026,9,31);if(n>e){var c=document.getElementById("kcpcFffCard"),p=document.getElementById("kcpcFffPast");if(c&&p){p.appendChild(c);var s1=document.getElementById("kcpcSec1");if(s1&&!s1.querySelector(".card"))s1.style.display="none";var d=document.getElementById("kcpcDday");if(d)d.textContent="' + t_('종료', 'Ended') + '";}}})();</scr' + 'ipt>'
     : '';
   var sec3 = secHead('예전 행사', 'Past Events', false) +
     '<div id="kcpcFffPast"></div>' + revivalPastCard + fffMoveScript;
@@ -1094,7 +1094,7 @@ function renderFFF_() {
   var cleanTable = tblF('<th style="' + THF + '">' + t_('층', 'Floor') + '</th><th style="' + THF + '">' + t_('구역', 'Zone') + '</th><th style="' + THF + '">' + t_('내용', 'Area') + '</th>',
     cleanRows.map(function (r) { return '<tr><td style="' + TDTF + '">' + t_(r[0], r[1]) + '</td><td style="' + TDF + '">' + t_(r[2], r[3]) + '</td><td style="' + TDF + '">' + t_(r[4], r[5]) + '</td></tr>'; }).join(''));
   var inner = '<h1>' + t_('FFF 준비 자료', 'FFF Preparation Brief') + '</h1>' +
-    '<p class="sub">' + t_('지금 준비 중인 행사 · 임원 전용', 'Now preparing · Officers only') + '</p>' +
+    '<p class="sub">' + t_('종료된 행사 · 임원 전용', 'Past event · Officers only') + '</p>' +
     '<div class="card"><h2 style="font-size:19px;">🎃 ' + t_('올해 FFF — 10월 31일 (토요일)', "This year's FFF - Saturday, October 31") + ' <span id="kcpcDday2" style="color:#F26A1B;"></span></h2>' +
     '<p style="margin:0;">' + t_('안수집사회 역할: 행사 진행 및 안전 관리(Security) 지원', "Deacons' role: event operations and security support") + '</p>' +
     '<p style="margin:6px 0 0;">' + t_('오후 4:30 – 7:30 · KCPC · 예상 2,000명 (봉사자 포함) · 특별 순서: 크리스천 일루셔니스트 David Laflin', '4:30 – 7:30 PM · KCPC · About 2,000 expected (incl. volunteers) · Featuring Christian illusionist David Laflin') + '</p>' +
@@ -1180,7 +1180,7 @@ function renderNumbers_() {
   var inner = '<h1>' + t_('숫자로 보는 안수집사회', 'In Numbers') + '</h1>' +
     '<p class="sub">' + t_('기록으로 남은 안수집사회의 발자취를 숫자로 정리했습니다', 'The deacons in numbers, from the records') + '</p>' +
     '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px;">' +
-    num(t_('94명', '94'), t_('현재 안수집사', 'Current Deacons'), t_('FY2027 전체 명단 기준', 'FY2027 full roster')) +
+    num(t_('88명', '88'), t_('현재 안수집사', 'Current Deacons'), t_('FY2027 전체 명단 기준', 'FY2027 full roster')) +
     num(t_('15년', '15 yrs'), t_('남아 있는 임원 기록', 'Years of Officer Records'), 'FY2013 - FY2027') +
     num(t_('82명', '82'), t_('역대 임원 연인원', 'Officer Terms in Total'), t_('15개 연도 임원 명단 합계', 'Sum of 15 yearly rosters')) +
     num(t_('8명', '8'), t_('역대 회장', 'Past Presidents'), t_('연임 포함 연인원 15명', '15 terms including re-elections')) +
