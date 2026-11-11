@@ -232,6 +232,13 @@ function doGet(e) {
     }
     writeLog_(email, 'FFF_DENIED');
     return wrap_(renderOfficerOnly_());
+  } else if (page === 'dues') {
+    if (effOfficer_(email)) {
+      writeLog_(email, 'DUES_VIEW');
+      return wrap_(renderDues_());
+    }
+    writeLog_(email, 'DUES_DENIED');
+    return wrap_(renderOfficerOnly_());
   } else if (page === 'upload' && email === ADMIN_EMAIL.toLowerCase()) {
     return wrap_(renderUpload_());
   } else {
@@ -354,6 +361,71 @@ function renderDenied_(email) {
   }
   return page_((LANG_ === 'en' ? en : ko) + btns);
 }
+function readDues_() {
+  var out = [];
+  try {
+    var ss = getSs_();
+    var sh = ss && ss.getSheetByName('회비납부');
+    if (!sh || sh.getLastRow() < 2) return out;
+    sh.getRange(2, 1, sh.getLastRow() - 1, 7).getValues().forEach(function (r) {
+      var name = String(r[0]).trim();
+      if (!name) return;
+      var dt = r[2];
+      out.push({
+        name: name,
+        en: String(r[1]).trim(),
+        date: (dt instanceof Date) ? Utilities.formatDate(dt, TIMEZONE, 'yyyy-MM-dd') : String(dt).trim(),
+        amount: Number(r[3]) || 0,
+        method: String(r[4]).trim(),
+        status: String(r[5]).trim(),
+        note: String(r[6]).trim()
+      });
+    });
+  } catch (e) {
+    console.error('dues read failed: ' + e);
+  }
+  return out;
+}
+
+function renderDues_() {
+  var base = baseUrl_();
+  var rows = readDues_();
+  var paid = rows.filter(function (r) { return !!r.status; });
+  var unpaid = rows.filter(function (r) { return !r.status; });
+  var total = 0, proc = 0;
+  paid.forEach(function (r) { total += r.amount; if (r.status !== '완료') proc++; });
+  paid.sort(function (a, b) { return a.date < b.date ? -1 : (a.date > b.date ? 1 : 0); });
+  var methodEn = { '현금': 'Cash', '수표': 'Check' };
+  var paidRows = paid.map(function (r) {
+    var m = r.method ? (LANG_ === 'en' ? (methodEn[r.method] || r.method) : r.method) : '';
+    var meta = [r.date, m, r.amount ? money_(r.amount) : ''].filter(Boolean).join(' · ');
+    var st = r.status !== '완료' ? ' <span style="color:#F26A1B;font-weight:700;">' + esc_(t_('처리중', 'Processing')) + '</span>' : '';
+    var note = r.note ? '<div class="muted" style="font-size:12px;">' + esc_(r.note) + '</div>' : '';
+    return '<div style="padding:8px 0;border-bottom:1px solid #e3dccb;"><b>' + esc_(r.name) + '</b>' +
+      (r.en ? ' <span class="en">' + esc_(r.en) + '</span>' : '') +
+      '<div class="muted" style="font-size:13px;">' + esc_(meta) + st + '</div>' + note + '</div>';
+  }).join('');
+  var unpaidRows = unpaid.map(function (r) {
+    return '<div style="padding:6px 0;border-bottom:1px solid #e3dccb;"><b>' + esc_(r.name) + '</b>' +
+      (r.en ? ' <span class="en">' + esc_(r.en) + '</span>' : '') + '</div>';
+  }).join('');
+  var summary =
+    '<div class="card"><h2>' + t_('FY2027 회비 납부 현황', 'FY2027 Dues Payments') + '</h2>' +
+    '<div class="row"><div><div class="big">' + paid.length + '<small>' + t_(' 명 납부', ' paid') + '</small></div></div>' +
+    '<div><div class="big">' + money_(total) + '<small>' + t_(' 총액', ' total') + '</small></div></div>' +
+    '<div><div class="big">' + unpaid.length + '<small>' + t_(' 명 미납', ' unpaid') + '</small></div></div></div>' +
+    (proc ? '<p class="muted" style="margin:8px 0 0">' + t_('처리 중인 결제가 ' + proc + '건 포함되어 있습니다', proc + ' payment(s) still processing are included') + '</p>' : '') +
+    '</div>';
+  var inner = '<h1>' + t_('회비 납부 명단', 'Dues Payment List') + '</h1>' +
+    '<p class="sub">' + t_('임원 전용 · 회비납부 원장 기준', 'Officers only · from the dues ledger') + '</p>' +
+    (rows.length
+      ? summary +
+        '<div class="card"><h2>' + t_('납부자', 'Paid') + ' (' + paid.length + ')</h2>' + (paidRows || '<p class="muted">-</p>') + '</div>' +
+        '<div class="card"><h2>' + t_('미납자', 'Not Yet Paid') + ' (' + unpaid.length + ')</h2>' + (unpaidRows || '<p class="muted">-</p>') + '</div>'
+      : '<p>' + t_('회비 원장이 아직 준비되지 않았습니다.', 'The dues ledger is not available yet.') + '</p>');
+  return page_(inner, backBar_(base));
+}
+
 function renderHome_(email) {
   var d = readData_();
   var payBtn = d.pay_link_enabled
@@ -373,11 +445,14 @@ function renderHome_(email) {
     '\u00B7 ' + t_('납부 현황은 안수집사회 대시보드에 매일 아침 자동 반영됩니다.', 'Payment status is updated on this dashboard every morning.') + '<br>' +
     t_('\u203B 결제 화면에 표시되는 Zeffy 팁(기본 17%)은 선택 사항입니다.', 'Note: the Zeffy tip shown at checkout (17% by default) is optional.') +
     '</div></details>';
+  var duesListLink = effOfficer_(email)
+    ? '<p style="margin:12px 0 0"><a class="btn" target="_top" href="' + esc_((base ? base + '?page=dues' : '?page=dues') + lq_()) + '">' + t_('납부 명단 보기 (임원 전용)', 'Payer List (Officers)') + '</a></p>'
+    : '';
   var duesCard =
     '<div class="card"><h2>' + t_('FY2027 회비 현황', 'FY2027 Dues') + '</h2>' +
     '<div class="row"><div><div class="big">' + d.paid_count + '<small>' + t_(' 명 납부', ' paid') + '</small></div></div>' +
     '<div><div class="big">' + money_(d.paid_total) + '<small>' + t_(' 총액', ' total') + '</small></div></div></div>' +
-    '<p class="muted">' + t_('연회비 1인 $130', '$130 per person') + asOf + '</p>' + payBtn + zeffyGuide + '</div>';
+    '<p class="muted">' + t_('연회비 1인 $130', '$130 per person') + asOf + '</p>' + payBtn + zeffyGuide + duesListLink + '</div>';
   var signupCard = (d.signup_url && /^https:\/\//.test(d.signup_url))
     ? '<div class="card"><h2>' + t_('부흥회 봉사 신청', 'Revival Volunteers') + '</h2>' +
       '<p class="muted" style="margin:0 0 4px">' + t_('10/15(목) ~ 10/17(토) 교통 봉사자 신청', 'Traffic volunteers, Oct 15 (Thu) to 17 (Sat)') + '</p>' +
