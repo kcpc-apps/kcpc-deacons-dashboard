@@ -434,7 +434,7 @@ function renderDues_() {
     (proc ? '<p class="muted" style="margin:8px 0 0">' + t_('처리 중인 결제가 ' + proc + '건 포함되어 있습니다', proc + ' payment(s) still processing are included') + '</p>' : '') +
     '</div>';
   var inner = '<h1>' + t_('회비 납부 명단', 'Dues Payment List') + '</h1>' +
-    '<p class="sub">' + t_('임원 전용 · 회비납부 원장 기준', 'Officers only · from the dues ledger') + '</p>' +
+    '<p class="sub">' + t_('임원 전용 · 회비납부 원장 기준', 'Officer only · from the dues ledger') + '</p>' +
     (rows.length
       ? summary +
         '<div class="card"><h2>' + t_('납부자', 'Paid') + ' (' + paid.length + ')</h2>' + (paidRows || '<p class="muted">-</p>') + '</div>' +
@@ -463,7 +463,7 @@ function renderHome_(email) {
     t_('\u203B 결제 화면에 표시되는 Zeffy 팁(기본 17%)은 선택 사항입니다.', 'Note: the Zeffy tip shown at checkout (17% by default) is optional.') +
     '</div></details>';
   var duesListLink = effOfficer_(email)
-    ? '<p style="margin:12px 0 0"><a class="btn" target="_top" href="' + esc_((base ? base + '?page=dues' : '?page=dues') + lq_()) + '">' + t_('납부 명단 보기 (임원 전용)', 'Payer List (Officers)') + '</a></p>'
+    ? '<p style="margin:12px 0 0"><a class="btn" target="_top" href="' + esc_((base ? base + '?page=dues' : '?page=dues') + lq_()) + '">' + t_('납부 명단 보기 (임원 전용)', 'Payer List (Officer only)') + '</a></p>'
     : '';
   var duesCard =
     '<div class="card"><h2>' + t_('FY2027 회비 현황', 'FY2027 Dues') + '</h2>' +
@@ -483,7 +483,7 @@ function renderHome_(email) {
     : '';
   var reportCard = effOfficer_(email) ?
     '<div class="card"><h2>' + t_('회계 보고서', 'Financial Report') + '</h2>' +
-    '<p class="muted" style="margin:0 0 4px">' + t_('FY2023 ~ FY2026 수입, 지출, 이월금 (임원 전용)', 'Income, expenses and balance, FY2023 to FY2026 (officers only)') + '</p>' +
+    '<p class="muted" style="margin:0 0 4px">' + t_('FY2023 ~ FY2026 수입, 지출, 이월금 (임원 전용)', 'Income, expenses and balance, FY2023 to FY2026 (Officer only)') + '</p>' +
     '<a class="btn" target="_top" href="' + esc_(reportUrl) + '">' + t_('보고서 보기', 'View Financial Report') + '</a></div>'
     : '';
   var membersCard =
@@ -515,7 +515,7 @@ function renderHome_(email) {
     'else{if(t1)t1.textContent=en?"Schedule to be announced":"\uC21C\uC11C \uC548\uB0B4 \uC608\uC815";if(t2)t2.textContent="-";}})();</scr' + 'ipt>';
   var handoverCard = effOfficer_(email)
     ? '<div class="card"><h2>' + t_('임원용 자료', 'Officer Resources') + '</h2>' +
-      '<p class="muted" style="margin:0 0 4px">' + t_('임원을 위한 자료 모음 (임원 전용)', 'Resources for officers (officers only)') + '</p>' +
+      '<p class="muted" style="margin:0 0 4px">' + t_('임원을 위한 자료 모음 (임원 전용)', 'Resources for officers (Officer only)') + '</p>' +
       '<a class="btn" target="_top" href="' + esc_((base ? base + '?page=resources' : '?page=resources') + lq_()) + '">' + t_('자료 보기', 'View Resources') + '</a></div>'
     : '';
   var fffCard = effOfficer_(email)
@@ -973,7 +973,7 @@ function isOfficer_(email) {
 
 function renderOfficerOnly_() {
   var base = baseUrl_();
-  var inner = '<h1>' + t_('임원 전용 자료', 'Officers Only') + '</h1>' +
+  var inner = '<h1>' + t_('임원 전용 자료', 'Officer only') + '</h1>' +
     '<p>' + t_('이 자료는 현 임원만 보실 수 있습니다.', 'This page is available to current officers only.') + '</p>' +
     '<p class="muted">' + t_('문의: ', 'Contact: ') + esc_(CONTACT_EMAIL) + '</p>';
   return page_(inner, backBar_(base));
@@ -1111,7 +1111,7 @@ function renderFFF_() {
   var cleanTable = tblF('<th style="' + THF + '">' + t_('층', 'Floor') + '</th><th style="' + THF + '">' + t_('구역', 'Zone') + '</th><th style="' + THF + '">' + t_('내용', 'Area') + '</th>',
     cleanRows.map(function (r) { return '<tr><td style="' + TDTF + '">' + t_(r[0], r[1]) + '</td><td style="' + TDF + '">' + t_(r[2], r[3]) + '</td><td style="' + TDF + '">' + t_(r[4], r[5]) + '</td></tr>'; }).join(''));
   var inner = '<h1>' + t_('FFF 준비 자료', 'FFF Preparation Brief') + '</h1>' +
-    '<p class="sub">' + t_('종료된 행사 · 임원 전용', 'Past event · Officers only') + '</p>' +
+    '<p class="sub">' + t_('종료된 행사 · 임원 전용', 'Past event · Officer only') + '</p>' +
     '<div class="card"><h2 style="font-size:19px;">🎃 ' + t_('올해 FFF — 10월 31일 (토요일)', "This year's FFF - Saturday, October 31") + ' <span id="kcpcDday2" style="color:#F26A1B;"></span></h2>' +
     '<p style="margin:0;">' + t_('안수집사회 역할: 행사 진행 및 안전 관리(Security) 지원', "Deacons' role: event operations and security support") + '</p>' +
     '<p style="margin:6px 0 0;">' + t_('오후 4:30 – 7:30 · KCPC · 예상 2,000명 (봉사자 포함) · 특별 순서: 크리스천 일루셔니스트 David Laflin', '4:30 – 7:30 PM · KCPC · About 2,000 expected (incl. volunteers) · Featuring Christian illusionist David Laflin') + '</p>' +
