@@ -390,6 +390,18 @@ function readDues_() {
 function renderDues_() {
   var base = baseUrl_();
   var rows = readDues_();
+  var photoOf = {};
+  try {
+    var pss = getSs_();
+    var psh = pss && pss.getSheetByName('회원정보');
+    if (psh && psh.getLastRow() >= 2) {
+      psh.getRange(2, 1, psh.getLastRow() - 1, 4).getValues().forEach(function (r) {
+        var key = String(r[0] || '').trim().replace(/\d+$/, '');
+        var img = String(r[3] || '').replace(/\s+/g, '');
+        if (key && img) photoOf[key] = img;
+      });
+    }
+  } catch (err) { console.error('dues photo failed: ' + err); }
   var paid = rows.filter(function (r) { return !!r.status; });
   var unpaid = rows.filter(function (r) { return !r.status; });
   var total = 0, proc = 0;
@@ -401,9 +413,14 @@ function renderDues_() {
     var meta = [r.date, m, r.amount ? money_(r.amount) : ''].filter(Boolean).join(' · ');
     var st = r.status !== '완료' ? ' <span style="color:#F26A1B;font-weight:700;">' + esc_(t_('처리중', 'Processing')) + '</span>' : '';
     var note = r.note ? '<div class="muted" style="font-size:12px;">' + esc_(r.note) + '</div>' : '';
-    return '<div style="padding:8px 0;border-bottom:1px solid #e3dccb;"><b>' + esc_(r.name) + '</b>' +
+    var img = photoOf[String(r.name).replace(/\d+$/, '')];
+    var photo = img
+      ? '<img src="data:image/jpeg;base64,' + img + '" alt="" style="width:48px;height:48px;border-radius:50%;object-fit:cover;flex:none;">'
+      : '<span style="width:48px;height:48px;flex:none"></span>';
+    return '<div style="display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-bottom:1px solid #e3dccb;">' + photo +
+      '<div><b>' + esc_(r.name) + '</b>' +
       (r.en ? ' <span class="en">' + esc_(r.en) + '</span>' : '') +
-      '<div class="muted" style="font-size:13px;">' + esc_(meta) + st + '</div>' + note + '</div>';
+      '<div class="muted" style="font-size:13px;">' + esc_(meta) + st + '</div>' + note + '</div></div>';
   }).join('');
   var unpaidRows = unpaid.map(function (r) {
     return '<div style="padding:6px 0;border-bottom:1px solid #e3dccb;"><b>' + esc_(r.name) + '</b>' +
