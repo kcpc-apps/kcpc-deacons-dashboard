@@ -72,20 +72,20 @@ function readAllowlist_() {
 }
 
 function readData_() {
-  var out = { target: 88, paid_count: 0, paid_total: 0, as_of: '', pay_link_enabled: false, signup_url: '', signup_count: 0, ticket_url: '' };
+  var out = { target: 88, paid_count: 0, paid_total: 0, as_of: '', pay_link_enabled: false, signup_url: '', signup_count: 0, ticket_url: '', bank_balance: null, bank_as_of: '' };
   try {
     var ss = getSs_();
     var sh = ss && ss.getSheetByName('Data');
     if (!sh || sh.getLastRow() < 2) return out;
     sh.getRange(2, 1, sh.getLastRow() - 1, 2).getValues().forEach(function (r) {
       var k = String(r[0]).trim(), v = r[1];
-      if (k === 'as_of') {
-        out.as_of = (v instanceof Date) ? Utilities.formatDate(v, TIMEZONE, 'yyyy-MM-dd') : String(v);
+      if (k === 'as_of' || k === 'bank_as_of') {
+        out[k] = (v instanceof Date) ? Utilities.formatDate(v, TIMEZONE, 'yyyy-MM-dd') : String(v);
       } else if (k === 'pay_link_enabled') {
         out.pay_link_enabled = String(v).toLowerCase() === 'true';
       } else if (k === 'signup_url' || k === 'ticket_url') {
         out[k] = String(v).trim();
-      } else if (k === 'target' || k === 'paid_count' || k === 'paid_total' || k === 'signup_count') {
+      } else if (k === 'target' || k === 'paid_count' || k === 'paid_total' || k === 'signup_count' || k === 'bank_balance') {
         out[k] = Number(v) || 0;
       }
     });
@@ -390,6 +390,7 @@ function readDues_() {
 function renderDues_() {
   var base = baseUrl_();
   var rows = readDues_();
+  var d = readData_();
   var photoOf = {};
   try {
     var pss = getSs_();
@@ -426,12 +427,20 @@ function renderDues_() {
     return '<div style="padding:6px 0;border-bottom:1px solid #e3dccb;"><b>' + esc_(r.name) + '</b>' +
       (r.en ? ' <span class="en">' + esc_(r.en) + '</span>' : '') + '</div>';
   }).join('');
+  var bankLine = '';
+  if (d.bank_balance !== null && d.bank_balance !== undefined && d.bank_as_of) {
+    var bankDiff = Math.round((Number(d.bank_balance) - total) * 100) / 100;
+    bankLine = '<p style="margin:10px 0 0">' + t_('계좌 잔액 (Chase \u20266489): ', 'Account balance (Chase \u20266489): ') + '<b>' + money_(d.bank_balance) + '</b>' +
+      ' <span class="muted">' + t_('\u00b7 ' + d.bank_as_of + ' 확인', '\u00b7 as of ' + d.bank_as_of) + '</span></p>' +
+      '<p class="muted" style="margin:4px 0 0">' + t_('회비 원장 총액과의 차이: ', 'Difference from the dues ledger total: ') + money_(bankDiff) + '</p>';
+  }
   var summary =
     '<div class="card"><h2>' + t_('FY2027 회비 납부 현황', 'FY2027 Dues Payments') + '</h2>' +
     '<div class="row"><div><div class="big">' + paid.length + '<small>' + t_(' 명 납부', ' paid') + '</small></div></div>' +
     '<div><div class="big">' + money_(total) + '<small>' + t_(' 총액', ' total') + '</small></div></div>' +
     '<div><div class="big">' + unpaid.length + '<small>' + t_(' 명 미납', ' unpaid') + '</small></div></div></div>' +
     (proc ? '<p class="muted" style="margin:8px 0 0">' + t_('처리 중인 결제가 ' + proc + '건 포함되어 있습니다', proc + ' payment(s) still processing are included') + '</p>' : '') +
+    bankLine +
     '</div>';
   var inner = '<h1>' + t_('회비 납부 명단', 'Dues Payment List') + '</h1>' +
     '<p class="sub">' + t_('임원 전용 · 회비납부 원장 기준', 'Officer only · from the dues ledger') + '</p>' +
