@@ -429,10 +429,27 @@ function renderDues_() {
   }).join('');
   var bankLine = '';
   if (d.bank_balance !== null && d.bank_balance !== undefined && d.bank_as_of) {
-    var bankDiff = Math.round((Number(d.bank_balance) - total) * 100) / 100;
     bankLine = '<p style="margin:10px 0 0">' + t_('계좌 잔액 (Chase \u20266489): ', 'Account balance (Chase \u20266489): ') + '<b>' + money_(d.bank_balance) + '</b>' +
-      ' <span class="muted">' + t_('\u00b7 ' + d.bank_as_of + ' 확인', '\u00b7 as of ' + d.bank_as_of) + '</span></p>' +
-      '<p class="muted" style="margin:4px 0 0">' + t_('회비 원장 총액과의 차이: ', 'Difference from the dues ledger total: ') + money_(bankDiff) + '</p>';
+      ' <span class="muted">' + t_('\u00b7 ' + d.bank_as_of + ' 확인', '\u00b7 as of ' + d.bank_as_of) + '</span></p>';
+  }
+  var methodLine = '';
+  if (paid.length) {
+    var mCount = {}, mOrder = [];
+    paid.forEach(function (r) {
+      var mk = r.method || '기타';
+      if (!mCount[mk]) { mCount[mk] = 0; mOrder.push(mk); }
+      mCount[mk]++;
+    });
+    var mPref = ['Zeffy', 'Zelle', '수표', '현금'];
+    mOrder.sort(function (a, b) {
+      var ia = mPref.indexOf(a), ib = mPref.indexOf(b);
+      return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib);
+    });
+    var mParts = mOrder.map(function (mk) {
+      var label = LANG_ === 'en' ? (methodEn[mk] || (mk === '기타' ? 'Other' : mk)) : mk;
+      return esc_(label) + ' ' + mCount[mk] + (LANG_ === 'en' ? '' : '명');
+    });
+    methodLine = '<p class="muted" style="margin:4px 0 0">' + t_('결제 방법별: ', 'By payment method: ') + mParts.join(' · ') + '</p>';
   }
   var summary =
     '<div class="card"><h2>' + t_('FY2027 회비 납부 현황', 'FY2027 Dues Payments') + '</h2>' +
@@ -441,6 +458,7 @@ function renderDues_() {
     '<div><div class="big">' + unpaid.length + '<small>' + t_(' 명 미납', ' unpaid') + '</small></div></div></div>' +
     (proc ? '<p class="muted" style="margin:8px 0 0">' + t_('처리 중인 결제가 ' + proc + '건 포함되어 있습니다', proc + ' payment(s) still processing are included') + '</p>' : '') +
     bankLine +
+    methodLine +
     '</div>';
   var inner = '<h1>' + t_('회비 납부 명단', 'Dues Payment List') + '</h1>' +
     '<p class="sub">' + t_('임원 전용 · 회비납부 원장 기준', 'Officer only · from the dues ledger') + '</p>' +
