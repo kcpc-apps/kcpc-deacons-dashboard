@@ -72,14 +72,14 @@ function readAllowlist_() {
 }
 
 function readData_() {
-  var out = { target: 88, paid_count: 0, paid_total: 0, as_of: '', pay_link_enabled: false, signup_url: '', signup_count: 0, ticket_url: '', bank_balance: null, bank_as_of: '' };
+  var out = { target: 88, paid_count: 0, paid_total: 0, as_of: '', pay_link_enabled: false, signup_url: '', signup_count: 0, ticket_url: '', bank_balance: null, bank_as_of: '', updated: '' };
   try {
     var ss = getSs_();
     var sh = ss && ss.getSheetByName('Data');
     if (!sh || sh.getLastRow() < 2) return out;
     sh.getRange(2, 1, sh.getLastRow() - 1, 2).getValues().forEach(function (r) {
       var k = String(r[0]).trim(), v = r[1];
-      if (k === 'as_of' || k === 'bank_as_of') {
+      if (k === 'as_of' || k === 'bank_as_of' || k === 'updated') {
         out[k] = (v instanceof Date) ? Utilities.formatDate(v, TIMEZONE, 'yyyy-MM-dd') : String(v);
       } else if (k === 'pay_link_enabled') {
         out.pay_link_enabled = String(v).toLowerCase() === 'true';
@@ -302,7 +302,7 @@ function updLine_() {
   var last = '';
   try {
     var d = readData_();
-    [d.as_of, d.bank_as_of].forEach(function (x) { if (x && x > last) last = x; });
+    [d.as_of, d.bank_as_of, d.updated].forEach(function (x) { if (x && x > last) last = x; });
   } catch (err) {}
   if (!last) return '';
   var disp = String(last).replace(/-/g, '.');
