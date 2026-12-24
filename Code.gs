@@ -1539,6 +1539,8 @@ function memberReportPage_() {
     console.error('member report failed: ' + err);
     return wrap_(page_('<h1>' + t_('회계 보고서', 'Financial Report') + '</h1><p>' + t_('보고서를 불러오지 못했습니다. ', 'Could not load the report. Please contact ') + esc_(CONTACT_EMAIL) + t_(' 로 알려 주세요.', '.') + '</p>', backBar_(base)));
   }
+  // 회원 페이지에서는 보고서의 글자 명단을 사진 벽으로 대체한다 (같은 명단 중복 제거)
+  html = html.replace(/<div class="card">\s*<h2[^>]*>[^<]*회비 납부 명단[\s\S]*?(?=<details class="card" id="txBox">)/, '');
   var wall = payerWall_();
   if (/<body[^>]*>/i.test(html)) {
     html = html.replace(/<body[^>]*>/i, function (m) { return m + back; });
@@ -1546,7 +1548,9 @@ function memberReportPage_() {
     html = back + html;
   }
   if (wall) {
-    if (/<\/body>/i.test(html)) html = html.replace(/<\/body>/i, wall + '</body>');
+    // 사진 벽은 보고서 푸터 앞에 넣는다 (푸터가 페이지 맨 아래에 오도록)
+    if (/<footer>/i.test(html)) html = html.replace(/<footer>/i, wall + '<footer>');
+    else if (/<\/body>/i.test(html)) html = html.replace(/<\/body>/i, wall + '</body>');
     else html += wall;
   }
   return HtmlService.createHtmlOutput(html)
