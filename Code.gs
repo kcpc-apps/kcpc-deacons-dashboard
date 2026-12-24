@@ -306,7 +306,43 @@ var CSS_ =
   '.chip{border:1px solid var(--line);border-radius:12px;padding:8px 10px}.chip b{font-size:14px;color:#000;display:block}.chip span{font-size:11px;color:var(--mut);display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
   '@media (max-width:480px){.chips{grid-template-columns:repeat(2,1fr)}}' +
   '.morePaid summary{cursor:pointer;list-style:none}.morePaid summary::-webkit-details-marker{display:none}' +
-  'p{font-size:16px;line-height:1.6;}';
+  'p{font-size:16px;line-height:1.6;}' +
+  '@media (prefers-color-scheme:dark){:root{--ink:#F2F0EA;--mut:#A6A198;--line:#3C3A30;--beige:#24231B}' +
+  'body{background:#141412;color:#ECEAE2}' +
+  '.card{background:#1F1F1D;box-shadow:none}.card h2{color:#fff}h1{color:#fff}.big{color:#fff}.sgNum{color:#fff}' +
+  '.statgrid>div{background:#1F1F1D}.tile{background:#1F1F1D;color:#ECEAE2}.tile b{color:#fff}.chip b{color:#fff}' +
+  '.eb{background:#3B2413;color:#F6A76C}.attn{background:#2A1D13;border-color:#6B4226}.attn b,.attn a{color:#F6A76C}' +
+  '.btn{background:#ECEAE2;color:#141412}.btn.pri{background:var(--org);color:#fff}' +
+  '.topbar a{color:#F2F0EA}.card a:not(.btn):not(.tile){color:#F08A3C}' +
+  '.sb{background:#1F1F1D!important;color:#ECEAE2!important;border-color:#3C3A30!important}' +
+  '.secH{color:#F2F0EA!important}.vbar{background:#24231B!important;color:#ECEAE2}.vbar a{color:#F2F0EA!important}' +
+  'a[href^="mailto:"]{color:#F08A3C!important}' +
+  'input,select,textarea{background:#1F1F1D;color:#ECEAE2;border-color:#3C3A30}}';
+
+var PUB_DARK_ = '<style>@media (prefers-color-scheme:dark){' +
+  'body{background:#141412!important;color:#ECEAE2}' +
+  '.card{background:#1F1F1D!important;border-color:#3C3A30!important}' +
+  '.bal-k,.cap,.ld,.ls,.lbal,th{color:#A6A198!important}' +
+  '.note{color:#CFCBC0!important}' +
+  '.flow{border-color:#2C2B25!important}.flow div{border-color:#2C2B25!important}' +
+  'td{border-color:#2C2B25!important}th{border-bottom-color:#3C3A30!important}' +
+  '.lrow{border-color:#2C2B25!important}' +
+  '.chip{background:#24231B!important;border-color:#3C3A30!important}.chip span{color:#A6A198!important}' +
+  '.lamt.plus{color:#4ADE80!important}' +
+  '}</style>';
+var OFF_DARK_ = '<style>@media (prefers-color-scheme:dark){' +
+  ':root{--ink:#E9EEF6;--mut:#97A5BC;--line:#2B3648;--bg:#0E1320;--card:#182031}' +
+  'body{background:#0E1320!important;color:#E9EEF6}' +
+  '.card{box-shadow:none}' +
+  'header .eyebrow{background:#182031}' +
+  '.tabs{background:linear-gradient(180deg,#0E1320F2 70%,#0E132000)}' +
+  '.tab{background:#182031}' +
+  '.tab[aria-selected=true]{background:#E9EEF6;color:#10182A;border-color:#E9EEF6}' +
+  '.hero{background:#182031}' +
+  '.tag.in{background:#0C352A;color:#5EEAD4}.tag.out{background:#3D1E12;color:#FDA488}' +
+  '.cat-card{background:#1B2436!important}.dc{background:#182031!important}.f{background:#182031!important;color:#E9EEF6!important}' +
+  '.combo{background:#2A1D13!important;color:#F6A76C!important}' +
+  '}</style>';
 
 function backBar_(base) {
   return '<div class="topbar"><a target="_top" href="' + esc_(base + (LANG_ === 'en' ? '?lang=en' : '')) + '">' + t_('&larr; 대시보드', '&larr; Dashboard') + '</a></div>';
@@ -339,7 +375,7 @@ function viewBar_() {
       t_('비임원용으로 미리보는 중입니다', 'Previewing the non-officer view') +
       ' · <a target="_top" href="' + esc_(base ? base + qs : qs) + '" style="color:#fff;text-decoration:underline;">' + t_('임원용으로 돌아가기', 'Back to officer view') + '</a></div>';
   }
-  return '<div style="background:#EDE9DC;padding:7px 14px;font-family:sans-serif;font-size:13px;text-align:center;">' +
+  return '<div class="vbar" style="background:#EDE9DC;padding:7px 14px;font-family:sans-serif;font-size:13px;text-align:center;">' +
     t_('임원용으로 보는 중입니다', 'Officer view') +
     ' · <a target="_top" href="' + esc_((base ? base + qs : qs) + '&view=member') + '" style="color:#000;font-weight:700;">' + t_('비임원용으로 미리보기', 'Preview as non-officer') + '</a></div>';
 }
@@ -613,7 +649,7 @@ function renderHome_(email) {
     } catch (e2) { console.error('attn failed: ' + e2); }
   }
   var secHead = function (ko, en, first) {
-    return '<p style="margin:' + (first ? '2px' : '22px') + ' 2px 6px;font-size:17px;font-weight:800;color:#000;">' + t_(ko, en) + '</p><div style="width:34px;height:3px;background:#F26A1B;border-radius:2px;margin:0 2px 12px;"></div>';
+    return '<p class="secH" style="margin:' + (first ? '2px' : '22px') + ' 2px 6px;font-size:17px;font-weight:800;color:#000;">' + t_(ko, en) + '</p><div style="width:34px;height:3px;background:#F26A1B;border-radius:2px;margin:0 2px 12px;"></div>';
   };
   var evCards = signupCard + ticketCard;
   var sec1 = evCards ? '<div id="kcpcSec1">' + secHead('준비 중인 행사', 'Events in Preparation', true) + evCards + '</div>' : '';
@@ -1495,6 +1531,16 @@ function loadPublicReport_() {
 }
 
 // 비임원용 보고서 아래에 붙는 납부자 사진 벽. 사진은 회원정보 탭(회원에게 이미 공개) 기준.
+var PW_STYLE_ = '<style>' +
+  '.pw{max-width:560px;margin:0 auto;padding:4px 14px 30px;font-family:-apple-system,BlinkMacSystemFont,\'Segoe UI\',\'Malgun Gothic\',sans-serif}' +
+  '.pw h2{font-size:17px;margin:0 0 12px;color:#111}' +
+  '.pwG{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}' +
+  '.pwC{text-align:center}' +
+  '.pwI{width:100%;aspect-ratio:1;object-fit:cover;border-radius:12px;display:block}' +
+  '.pwP{display:flex;align-items:center;justify-content:center;width:100%;aspect-ratio:1;background:#EDE9DC;border-radius:12px;font-weight:800;color:#7a6a35;font-size:20px}' +
+  '.pwN{font-size:12px;margin-top:4px;color:#1c1c1c}' +
+  '@media (prefers-color-scheme:dark){.pw h2{color:#F2F0EA}.pwN{color:#ECEAE2}.pwP{background:#2B2A24;color:#C9A94E}}' +
+  '</style>';
 function payerWall_() {
   try {
     var rows = readDues_();
@@ -1513,13 +1559,14 @@ function payerWall_() {
     var cells = paid.map(function (r) {
       var img = photoOf[String(r.name).replace(/\d+$/, '')];
       var ph = img
-        ? '<img src="data:image/jpeg;base64,' + img + '" alt="" style="width:100%;aspect-ratio:1;object-fit:cover;border-radius:12px;display:block">'
-        : '<span style="display:flex;align-items:center;justify-content:center;width:100%;aspect-ratio:1;background:#EDE9DC;border-radius:12px;font-weight:800;color:#7a6a35;font-size:20px">' + esc_(String(r.name).replace(/\d+$/, '').charAt(0)) + '</span>';
-      return '<div style="text-align:center"><div>' + ph + '</div><div style="font-size:12px;margin-top:4px;color:#1c1c1c">' + esc_(r.name) + '</div></div>';
+        ? '<img class="pwI" src="data:image/jpeg;base64,' + img + '" alt="">'
+        : '<span class="pwP">' + esc_(String(r.name).replace(/\d+$/, '').charAt(0)) + '</span>';
+      return '<div class="pwC"><div>' + ph + '</div><div class="pwN">' + esc_(r.name) + '</div></div>';
     }).join('');
-    return '<div style="max-width:560px;margin:0 auto;padding:4px 14px 30px;font-family:-apple-system,BlinkMacSystemFont,\'Segoe UI\',\'Malgun Gothic\',sans-serif">' +
-      '<h2 style=\"font-size:17px;margin:0 0 12px;color:#111\">' + t_('회비 내주신 분들 (' + paid.length + '명)', 'Members Who Paid (' + paid.length + ')') + '</h2>' +
-      '<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px">' + cells + '</div></div>';
+    return PW_STYLE_ +
+      '<div class="pw">' +
+      '<h2>' + t_('회비 내주신 분들 (' + paid.length + '명)', 'Members Who Paid (' + paid.length + ')') + '</h2>' +
+      '<div class="pwG">' + cells + '</div></div>';
   } catch (e) { console.error('payer wall failed: ' + e); return ''; }
 }
 
@@ -1527,7 +1574,7 @@ function payerWall_() {
 function memberReportPage_() {
   var base = baseUrl_();
   var barInner = '<a target="_top" style="color:#fff;text-decoration:none" href="' + esc_(base + (LANG_ === 'en' ? '?lang=en' : '')) + '">' + t_('&larr; 대시보드', '&larr; Dashboard') + '</a>';
-  var back = '<style>@media print{#kcpcBar{display:none!important}}</style>' +
+  var back = '<style>@media print{#kcpcBar{display:none!important}}</style>' + PUB_DARK_ +
     '<div id="kcpcBar" style="background:#000000;padding:10px 14px;font-family:sans-serif;font-size:14px;position:sticky;top:0;z-index:60;box-shadow:0 2px 8px rgba(31,53,86,.18);overflow:hidden;">' + barInner + '</div>';
   var html;
   try {
@@ -1594,7 +1641,7 @@ function reportPage_(fromDash, email) {
   var barInner = '';
   barInner += '<a target=\"_top\" style=\"color:#fff;text-decoration:none\" href=\"' + esc_(base + (LANG_ === 'en' ? '?lang=en' : '')) + '\">' + t_('&larr; 대시보드', '&larr; Dashboard') + '</a>';
   if (eligible) barInner += '<button type=\"button\" onclick=\"window.print()\" style=\"float:right;background:#fff;color:#000000;border:0;border-radius:8px;padding:5px 12px;font-family:sans-serif;font-size:13px;font-weight:700;cursor:pointer;\">' + '인쇄 · PDF 저장 · Print · Save PDF' + '</button>';
-  var back = '<style>@media print{#kcpcBar{display:none!important}}</style>' +
+  var back = '<style>@media print{#kcpcBar{display:none!important}}</style>' + OFF_DARK_ +
     '<div id=\"kcpcBar\" style=\"background:#000000;padding:10px 14px;font-family:sans-serif;font-size:14px;position:sticky;top:0;z-index:60;box-shadow:0 2px 8px rgba(31,53,86,.18);overflow:hidden;\">' + barInner + '</div>';
   var html;
   try {
