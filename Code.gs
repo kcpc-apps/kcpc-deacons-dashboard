@@ -118,6 +118,7 @@ var ISOFFICER_ = false;
 var CURPAGE_ = 'home';
 var CURQS_ = '';
 var ROLE_EN_ = { '회장': 'President', '부회장': 'Vice President', '총무': 'General Affairs', '회계': 'Treasurer', '서기': 'Secretary', '기획': 'Planning' };
+var FY26_DUES_BASES_ = ['이재성', '이병준', '마영민', '정요셉', '신동의', '오영호', '김주동', '이경훈', '박재윤', '임재윤', '민승기', '권순민', '서성의', '최혜웅', '최준호', '이동민', '김성덕', '장응범', '박앤디', '신철우', '류충렬', '이종성', '이태영', '김종준', '이준표', '김인', '이상민', '김기원', '김신동', '서창덕', '한상필', '김연왕', '김동현', '이승열', '노영호', '박응석', '배인덕', '장엄한', '김용기'];  // FY2026 회비 납부자 39명 (감사 원장 기준, 이름의 숫자 접미사 제거)
 function t_(ko, en) { return LANG_ === 'en' ? en : ko; }
 function lq_() { return (LANG_ === 'en' ? '&lang=en' : '') + vq_(); }
 function vq_() { return MEMBERVIEW_ ? '&view=member' : ''; }
@@ -437,6 +438,16 @@ function renderDues_() {
     return '<div style="padding:6px 0;border-bottom:1px solid #e3dccb;"><b>' + esc_(r.name) + '</b>' +
       (r.en ? ' <span class="en">' + esc_(r.en) + '</span>' : '') + '</div>';
   }).join('');
+  var followUp = unpaid.filter(function (r) { return FY26_DUES_BASES_.indexOf(String(r.name).replace(/\d+$/, '')) !== -1; });
+  var followCard = '';
+  if (followUp.length) {
+    var followRows = followUp.map(function (r) {
+      return '<div style="padding:6px 0;border-bottom:1px solid #e3dccb;"><b>' + esc_(r.name) + '</b>' +
+        (r.en ? ' <span class="en">' + esc_(r.en) + '</span>' : '') + '</div>';
+    }).join('');
+    followCard = '<div class="card"><h2>' + t_('작년에 내고 올해 아직 안 낸 분', 'Paid Last Year, Not Yet This Year') + ' (' + followUp.length + ')</h2>' +
+      '<p class="muted" style="margin:0 0 6px">' + t_('FY2026 납부 기록 기준 · 납부하시면 자동으로 빠집니다', 'Based on FY2026 payment records · names drop off automatically once paid') + '</p>' + followRows + '</div>';
+  }
   var bankLine = '';
   if (d.bank_balance !== null && d.bank_balance !== undefined && d.bank_as_of) {
     bankLine = '<p style="margin:10px 0 0">' + t_('계좌 잔액 (Chase \u20266489): ', 'Account balance (Chase \u20266489): ') + '<b>' + money_(d.bank_balance) + '</b>' +
@@ -473,7 +484,7 @@ function renderDues_() {
   var inner = '<h1>' + t_('회비 납부 명단', 'Dues Payment List') + '</h1>' +
     '<p class="sub">' + t_('임원 전용 · 회비납부 원장 기준', 'Officer only · from the dues ledger') + '</p>' +
     (rows.length
-      ? summary +
+      ? summary + followCard +
         '<div class="card"><h2>' + t_('납부자', 'Paid') + ' (' + paid.length + ')</h2>' + (paidRows || '<p class="muted">-</p>') + '</div>' +
         '<div class="card"><h2>' + t_('미납자', 'Not Yet Paid') + ' (' + unpaid.length + ')</h2>' + (unpaidRows || '<p class="muted">-</p>') + '</div>'
       : '<p>' + t_('회비 원장이 아직 준비되지 않았습니다.', 'The dues ledger is not available yet.') + '</p>');
