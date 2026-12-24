@@ -591,6 +591,12 @@ function renderHome_(email) {
   var tileHandover = effOfficer_(email)
     ? '<a class="tile" target="_top" href="' + esc_((base ? base + '?page=resources' : '?page=resources') + lq_()) + '"><b>' + t_('임원용 자료', 'Officer Resources') + '</b><span>' + t_('임원을 위한 자료 모음 (임원 전용)', 'Resources for officers (Officer only)') + '</span><span class="arr">' + t_('보기 ›', 'View ›') + '</span></a>'
     : '';
+  var minutesCard = effOfficer_(email)
+    ? '<div class="card"><h2>' + t_('안수집사회 회의록', 'Meeting Minutes') + '</h2>' +
+      '<p class="muted" style="margin:0 0 10px">' + t_('회의록 폴더로 연결됩니다 (임원 전용)', 'Links to the minutes folders (Officer only)') + '</p>' +
+      '<a class="btn" target="_blank" rel="noopener" href="https://drive.google.com/drive/folders/1mOV3QzGXgacVWhdqNRBbGB5Z6Jh9AoIr">' + t_('정기모임 회의록', 'Regular Meeting Minutes') + '</a> ' +
+      '<a class="btn" target="_blank" rel="noopener" href="https://drive.google.com/drive/folders/1lf0G85uhxj9e0iLIKB_40yXMUq-Zw41p">' + t_('임원 회의록', "Officers' Minutes") + '</a></div>'
+    : '';
   var tilesGrid = '<div class="tiles">' + tileReport + tileReportMember + tileMembers + tileOfficers + tileHandover + '</div>';
   var attnCard = '';
   if (effOfficer_(email)) {
@@ -611,7 +617,7 @@ function renderHome_(email) {
   var evCards = signupCard + ticketCard;
   var sec1 = evCards ? '<div id="kcpcSec1">' + secHead('준비 중인 행사', 'Events in Preparation', true) + evCards + '</div>' : '';
   var sec2 = secHead('현재 안수집사회 모습', 'Our Association Today', !sec1) +
-    prayerCard + duesCard + tilesGrid;
+    prayerCard + minutesCard + duesCard + tilesGrid;
   var pastEvCard = pastEventsCard_(effOfficer_(email));
   var sec3 = secHead('예전 행사', 'Past Events', false) +
     pastEvCard;
