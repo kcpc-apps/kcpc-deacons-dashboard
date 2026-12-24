@@ -593,9 +593,10 @@ function renderHome_(email) {
     : '';
   var minutesCard = effOfficer_(email)
     ? '<div class="card"><h2>' + t_('안수집사회 회의록', 'Meeting Minutes') + '</h2>' +
-      '<p class="muted" style="margin:0 0 10px">' + t_('회의록 폴더로 연결됩니다 (임원 전용)', 'Links to the minutes folders (Officer only)') + '</p>' +
-      '<a class="btn" target="_blank" rel="noopener" href="https://drive.google.com/drive/folders/1mOV3QzGXgacVWhdqNRBbGB5Z6Jh9AoIr">' + t_('정기모임 회의록', 'Regular Meeting Minutes') + '</a> ' +
-      '<a class="btn" target="_blank" rel="noopener" href="https://drive.google.com/drive/folders/1lf0G85uhxj9e0iLIKB_40yXMUq-Zw41p">' + t_('임원 회의록', "Officers' Minutes") + '</a></div>'
+      '<div class="tiles" style="margin:0">' +
+      '<a class="tile" target="_blank" rel="noopener" href="https://drive.google.com/drive/folders/1mOV3QzGXgacVWhdqNRBbGB5Z6Jh9AoIr"><b>' + t_('정기모임 회의록', 'Regular Meeting Minutes') + '</b><span>' + t_('정기모임 회의록 폴더 (임원 전용)', 'Regular meeting minutes folder (Officer only)') + '</span><span class="arr">' + t_('열기 \u203A', 'Open \u203A') + '</span></a>' +
+      '<a class="tile" target="_blank" rel="noopener" href="https://drive.google.com/drive/folders/1lf0G85uhxj9e0iLIKB_40yXMUq-Zw41p"><b>' + t_('임원 회의록', "Officers' Minutes") + '</b><span>' + t_('임원 회의록 폴더 (임원 전용)', "Officers' minutes folder (Officer only)") + '</span><span class="arr">' + t_('열기 \u203A', 'Open \u203A') + '</span></a>' +
+      '</div></div>'
     : '';
   var tilesGrid = '<div class="tiles">' + tileReport + tileReportMember + tileMembers + tileOfficers + tileHandover + '</div>';
   var attnCard = '';
