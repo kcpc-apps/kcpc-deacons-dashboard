@@ -555,25 +555,16 @@ function renderHome_(email) {
       '<p class="muted" style="margin:0 0 4px">' + t_('임원을 위한 자료 모음 (임원 전용)', 'Resources for officers (Officer only)') + '</p>' +
       '<a class="btn" target="_top" href="' + esc_((base ? base + '?page=resources' : '?page=resources') + lq_()) + '">' + t_('자료 보기', 'View Resources') + '</a></div>'
     : '';
-  var fffCard = effOfficer_(email)
-    ? '<div class="card" id="kcpcFffCard"><h2>Fall Family Festival (FFF)</h2>' +
-      '<p class="muted" style="margin:0 0 4px">' + t_('10월 31일 (토) · 안전 관리 지원', 'Sat, Oct 31 · Security support') + ' · <span id="kcpcDday"></span></p>' +
-      '<a class="btn pri" target="_top" href="' + esc_((base ? base + '?page=fff' : '?page=fff') + lq_()) + '">' + t_('준비 자료 보기', 'View Prep Brief') + '</a></div>' +
-      '<script>(function(){var t=new Date(2026,9,31),n=new Date();t.setHours(0,0,0,0);n.setHours(0,0,0,0);var d=Math.round((t-n)/864e5);var el=document.getElementById("kcpcDday");if(el&&d>=0)el.textContent="D-"+d;})();</scr' + 'ipt>'
-    : '';
   var secHead = function (ko, en, first) {
     return '<p style="margin:' + (first ? '2px' : '22px') + ' 2px 6px;font-size:17px;font-weight:800;color:#000;">' + t_(ko, en) + '</p><div style="width:34px;height:3px;background:#F26A1B;border-radius:2px;margin:0 2px 12px;"></div>';
   };
-  var evCards = fffCard + signupCard + ticketCard;
+  var evCards = signupCard + ticketCard;
   var sec1 = evCards ? '<div id="kcpcSec1">' + secHead('준비 중인 행사', 'Events in Preparation', true) + evCards + '</div>' : '';
   var sec2 = secHead('현재 안수집사회 모습', 'Our Association Today', !sec1) +
     prayerCard + duesCard + reportCard + membersCard + officersCard + handoverCard;
-  var pastEvCard = pastEventsCard_();
-  var fffMoveScript = effOfficer_(email) ?
-    '<script>(function(){var n=new Date();n.setHours(0,0,0,0);var e=new Date(2026,9,31);if(n>e){var c=document.getElementById("kcpcFffCard"),p=document.getElementById("kcpcFffPast");if(c&&p){p.appendChild(c);var s1=document.getElementById("kcpcSec1");if(s1&&!s1.querySelector(".card"))s1.style.display="none";var d=document.getElementById("kcpcDday");if(d)d.textContent="' + t_('종료', 'Ended') + '";}}})();</scr' + 'ipt>'
-    : '';
+  var pastEvCard = pastEventsCard_(effOfficer_(email));
   var sec3 = secHead('예전 행사', 'Past Events', false) +
-    '<div id="kcpcFffPast"></div>' + pastEvCard + fffMoveScript;
+    pastEvCard;
   return page_(
     '<span class="eb">' + t_('FY2027 안수집사회', 'FY2027 ORDAINED DEACONS') + '</span>' +
     '<h1>' + t_('안수집사회 대시보드', 'Ordained Deacons Dashboard') + '</h1>' +
@@ -584,7 +575,7 @@ function renderHome_(email) {
 }
 
 // FY2027 지난 행사 카드 (메인 '예전 행사' 섹션): 행사 시트에서 이미 지난 FY2027 행사만 추려 보여준다.
-function pastEventsCard_() {
+function pastEventsCard_(isOff) {
   var evs = readEvents_();
   var now = new Date();
   var cy = now.getFullYear(), cm = now.getMonth() + 1;
@@ -608,9 +599,17 @@ function pastEventsCard_() {
     var moLbl = LANG_ === 'en' ? (MON_[mo] || ev.mo) : ev.mo + '월';
     var place = ev.place ? ' <span style="color:var(--mut);font-weight:400;">· ' + esc_(ev.place) + '</span>' : '';
     var sub = ev.retro ? '<span style="display:block;font-size:12.5px;color:#5B6B85;margin-top:2px;">' + esc_(ev.retro) + '</span>' : '';
+    var link = '';
+    if (isOff && ev.link) {
+      var internal = ev.link.charAt(0) === '?';
+      var b = baseUrl_();
+      var href = internal ? ((b ? b + ev.link : ev.link) + lq_()) : ev.link;
+      link = ' <a ' + (internal ? 'target="_top"' : 'target="_blank" rel="noopener noreferrer"') +
+        ' href="' + esc_(href) + '" style="display:inline-block;padding:1px 8px;border-radius:9px;font-size:11.5px;font-weight:700;background:#FDF0E4;color:#B45309;text-decoration:none;vertical-align:2px;">' + t_('자료', 'Materials') + '</a>';
+    }
     return '<div style="padding:7px 0;border-bottom:1px solid #F1EDE0;">' +
       '<span style="font-weight:700;color:#000;white-space:nowrap;">' + esc_(moLbl) + '</span> ' +
-      '<b>' + esc_(ev.nm) + '</b>' + place + sub + '</div>';
+      '<b>' + esc_(ev.nm) + '</b>' + link + place + sub + '</div>';
   }).join('');
   return '<div class="card"><h2>' + t_('FY2027 지난 행사', 'FY2027 Past Events') + '</h2>' + rows + '</div>';
 }
@@ -926,6 +925,7 @@ function readEvents_() {
       out.push({ yr: yr, mo: String(r[1] || '').trim(), nm: nm,
         who: String(r[3] || '').trim(), place: String(r[4] || '').trim(),
         scale: String(r[5] || '').trim(), budget: String(r[6] || '').trim(),
+        link: String(r[7] || '').trim(),
         retro: String(r[8] || '').trim(), stat: String(r[10] || '').trim() });
     }
     return out;
