@@ -133,7 +133,7 @@ function langBar_() {
   }
   var ko = LANG_ === 'ko' ? '<b>한글</b>' : '<a target="_top" href="' + u('ko') + '">한글</a>';
   var en = LANG_ === 'en' ? '<b>EN</b>' : '<a target="_top" href="' + u('en') + '">EN</a>';
-  return '<div class="langb">' + ko + ' · ' + en + '</div>';
+  return '<div class="langb">' + en + ' · ' + ko + '</div>';
 }
 
 function doGet(e) {
@@ -171,6 +171,9 @@ function doGet(e) {
     }
     writeLog_(email, 'REPORT_DENIED');
     return wrap_(renderOfficerOnly_());
+  } else if (page === 'member-report') {
+    writeLog_(email, 'MEMBER_REPORT_VIEW');
+    return memberReportPage_();
   } else if (page === 'members') {
     writeLog_(email, 'MEMBERS_VIEW');
     return wrap_(renderMembers_());
@@ -524,11 +527,10 @@ function renderHome_(email) {
     '<details style="margin-top:8px"><summary style="cursor:pointer;font-size:14px;font-weight:600">' + t_('왜 Zeffy로 내나요?', 'Why pay with Zeffy?') + '</summary>' +
     '<div class="muted" style="font-size:13px;line-height:1.65;margin-top:6px">' +
     t_('Zeffy는 비영리단체를 위해 만들어진 결제 플랫폼이라 안심하고 쓰실 수 있습니다.', 'Zeffy is a payment platform built for nonprofits, so you can use it with confidence.') + '<br>' +
-    '\u00B7 ' + t_('수수료가 없습니다. 카드 수수료까지 Zeffy가 부담해서 회비 $130 전액이 안수집사회에 들어옵니다.', 'There are no fees. Zeffy covers even the card fees, so your full $130 goes to the association.') + '<br>' +
-    '\u00B7 ' + t_('납부 즉시 기록이 남아 누가 납부했는지 정확히 확인되고, 영수증이 이메일로 발송됩니다.', 'Payments are recorded right away, so we can confirm exactly who paid, and a receipt is emailed to you.') + '<br>' +
+    '\u00B7 ' + t_('수수료가 없고, 납부가 완료되면 영수증이 이메일로 발송됩니다.', 'No fees, and a receipt is emailed as soon as your payment is complete.') + '<br>' +
     '\u00B7 ' + t_('카드 정보는 Zeffy 결제 화면에서만 입력되며, 안수집사회나 개인이 보관하지 않습니다.', 'Your card details are entered only on the Zeffy payment page and are never stored by the association or any individual.') + '<br>' +
-    '\u00B7 ' + t_('납부 현황은 안수집사회 대시보드에 매일 아침 자동 반영됩니다.', 'Payment status is updated on this dashboard every morning.') + '<br>' +
-    t_('\u203B 결제 화면에 표시되는 Zeffy 팁(기본 17%)은 선택 사항입니다.', 'Note: the Zeffy tip shown at checkout (17% by default) is optional.') +
+    '\u00B7 ' + t_('결제 화면에 표시되는 Zeffy 팁은 선택 사항입니다.', 'The Zeffy tip shown at checkout is optional.') + '<br>' +
+    t_('한 가지 부탁드립니다. 납부하신 분을 정확히 확인하기 위해, Zelle은 본인 명의의 계정으로 보내주실 경우에만 이용해 주시면 감사하겠습니다.', 'One request: to help us confirm exactly who has paid, we would appreciate it if you could use Zelle only from an account in your own name.') +
     '</div></details>';
   var duesListLink = effOfficer_(email)
     ? '<p style="margin:12px 0 0"><a class="btn" target="_top" href="' + esc_((base ? base + '?page=dues' : '?page=dues') + lq_()) + '">' + t_('납부 명단 보기 (임원 전용)', 'Payer List (Officer only)') + '</a></p>'
@@ -560,6 +562,9 @@ function renderHome_(email) {
   var tileReport = effOfficer_(email) ?
     '<a class="tile" target="_top" href="' + esc_(reportUrl) + '"><b>' + t_('회계 보고서', 'Financial Report') + '</b><span>' + t_('FY2023 ~ FY2026 수입·지출·이월금 (임원 전용)', 'Income, expenses and balance, FY2023 to FY2026 (Officer only)') + '</span><span class="arr">' + t_('보기 ›', 'View ›') + '</span></a>'
     : '';
+  var tileReportMember = !effOfficer_(email) ?
+    '<a class="tile" target="_top" href="' + esc_((base ? base + '?page=member-report' : '?page=member-report') + lq_()) + '"><b>' + t_('회계 보고서', 'Financial Report') + '</b><span>' + t_('FY2027 수입·지출·잔액', 'FY2027 income, expenses and balance') + '</span><span class="arr">' + t_('보기 ›', 'View ›') + '</span></a>'
+    : '';
   var tileMembers =
     '<a class="tile" target="_top" href="' + esc_((base ? base + '?page=members' : '?page=members') + lq_()) + '"><b>' + t_('회원 명단', 'Members') + '</b><span>' + t_('안수집사회 회원 이름과 이메일', 'Member names and email') + '</span><span class="arr">' + t_('보기 ›', 'View ›') + '</span></a>';
   var tileOfficers =
@@ -586,7 +591,7 @@ function renderHome_(email) {
   var tileHandover = effOfficer_(email)
     ? '<a class="tile" target="_top" href="' + esc_((base ? base + '?page=resources' : '?page=resources') + lq_()) + '"><b>' + t_('임원용 자료', 'Officer Resources') + '</b><span>' + t_('임원을 위한 자료 모음 (임원 전용)', 'Resources for officers (Officer only)') + '</span><span class="arr">' + t_('보기 ›', 'View ›') + '</span></a>'
     : '';
-  var tilesGrid = '<div class="tiles">' + tileReport + tileMembers + tileOfficers + tileHandover + '</div>';
+  var tilesGrid = '<div class="tiles">' + tileReport + tileReportMember + tileMembers + tileOfficers + tileHandover + '</div>';
   var attnCard = '';
   if (effOfficer_(email)) {
     try {
@@ -1305,6 +1310,8 @@ function renderNumbers_() {
     return '<p style="margin:0;padding:7px 0;border-bottom:1px solid #e3dccb;font-size:14px;">' + a +
       '<b style="float:right;">' + b + '</b></p>';
   }
+  var withNotes = evs.filter(function (e) { return e.retro; }).length;
+  var pct = evs.length ? Math.round(withNotes * 100 / evs.length) : 0;
   var cnt = t_('회', ' times');
   var inner = '<h1>' + t_('숫자로 보는 안수집사회', 'In Numbers') + '</h1>' +
     '<p class="sub">' + t_('기록으로 남은 안수집사회의 발자취를 숫자로 정리했습니다', 'The deacons in numbers, from the records') + '</p>' +
@@ -1314,7 +1321,7 @@ function renderNumbers_() {
     num(t_('82명', '82'), t_('역대 임원 연인원', 'Officer Terms in Total'), t_('15개 연도 임원 명단 합계', 'Sum of 15 yearly rosters')) +
     num(t_('8명', '8'), t_('역대 회장', 'Past Presidents'), t_('연임 포함 연인원 15명', '15 terms including re-elections')) +
     num(t_(evs.length + '건', String(evs.length)), t_('기록된 행사', 'Recorded Events'), t_('FY2013부터 FY2027까지', 'From FY2013 to FY2027')) +
-    num(t_('60건', '60'), t_('회고가 남은 행사', 'Events with Notes'), t_('행사 기록의 85%', '85% of event records')) +
+    num(t_(withNotes + '건', String(withNotes)), t_('회고가 남은 행사', 'Events with Notes'), t_('행사 기록의 ' + pct + '%', pct + '% of event records')) +
     '</div>' +
     '<div class="card"><h2>' + t_('연도별 행사 수', 'Events by Year') + '</h2>' + bars +
     '<p class="muted" style="font-size:12.5px;margin:8px 0 0;">' + t_('가장 바쁜 해는 FY2026 (14건), 그 다음이 FY2025 (12건)입니다. 이 숫자는 안수집사회 공유 폴더에서 찾은 자료만으로 집계했습니다. 오래된 해일수록 남은 기록이 적어 행사 수가 적게 보일 수 있습니다.', 'The busiest year was FY2026 (14 events), then FY2025 (12). Counts come only from materials found in the deacons shared folder. Older years have fewer surviving records, so their counts look smaller.') + '</p></div>' +
@@ -1464,6 +1471,80 @@ function loadReport_() {
   if (!sh || sh.getLastRow() < 1) return '';
   return sh.getRange(1, 1, sh.getLastRow(), 1).getValues()
     .map(function (r) { return String(r[0]).slice(1); }).join('');
+}
+
+function publicReportSheet_(ss, create) {
+  var sh = ss.getSheetByName('Public Report');
+  if (!sh && create) sh = ss.insertSheet('Public Report');
+  return sh;
+}
+
+function loadPublicReport_() {
+  var ss = getSs_();
+  var sh = ss && publicReportSheet_(ss, false);
+  if (!sh || sh.getLastRow() < 1) return '';
+  return sh.getRange(1, 1, sh.getLastRow(), 1).getValues()
+    .map(function (r) { return String(r[0]).slice(1); }).join('');
+}
+
+// 비임원용 보고서 아래에 붙는 납부자 사진 벽. 사진은 회원정보 탭(회원에게 이미 공개) 기준.
+function payerWall_() {
+  try {
+    var rows = readDues_();
+    var paid = rows.filter(function (r) { return !!r.status; });
+    if (!paid.length) return '';
+    var photoOf = {};
+    var pss = getSs_();
+    var psh = pss && pss.getSheetByName('회원정보');
+    if (psh && psh.getLastRow() >= 2) {
+      psh.getRange(2, 1, psh.getLastRow() - 1, 4).getValues().forEach(function (r) {
+        var key = String(r[0] || '').trim().replace(/\d+$/, '');
+        var img = String(r[3] || '').replace(/\s+/g, '');
+        if (key && img) photoOf[key] = img;
+      });
+    }
+    var cells = paid.map(function (r) {
+      var img = photoOf[String(r.name).replace(/\d+$/, '')];
+      var ph = img
+        ? '<img src="data:image/jpeg;base64,' + img + '" alt="" style="width:100%;aspect-ratio:1;object-fit:cover;border-radius:12px;display:block">'
+        : '<span style="display:flex;align-items:center;justify-content:center;width:100%;aspect-ratio:1;background:#EDE9DC;border-radius:12px;font-weight:800;color:#7a6a35;font-size:20px">' + esc_(String(r.name).replace(/\d+$/, '').charAt(0)) + '</span>';
+      return '<div style="text-align:center"><div>' + ph + '</div><div style="font-size:12px;margin-top:4px;color:#1c1c1c">' + esc_(r.name) + '</div></div>';
+    }).join('');
+    return '<div style="max-width:560px;margin:0 auto;padding:4px 14px 30px;font-family:-apple-system,BlinkMacSystemFont,\'Segoe UI\',\'Malgun Gothic\',sans-serif">' +
+      '<h2 style="font-size:17px;margin:0 0 12px;color:#111">납부자 사진 · Payer Photos (' + paid.length + ')</h2>' +
+      '<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px">' + cells + '</div></div>';
+  } catch (e) { console.error('payer wall failed: ' + e); return ''; }
+}
+
+// 비임원용 회계 보고서: 공개 보고서 내용 + 납부자 사진. 명단(Allowlist) 회원 누구나 열람 가능.
+function memberReportPage_() {
+  var base = baseUrl_();
+  var barInner = '<a target="_top" style="color:#fff;text-decoration:none" href="' + esc_(base + (LANG_ === 'en' ? '?lang=en' : '')) + '">' + t_('&larr; 대시보드', '&larr; Dashboard') + '</a>';
+  var back = '<style>@media print{#kcpcBar{display:none!important}}</style>' +
+    '<div id="kcpcBar" style="background:#000000;padding:10px 14px;font-family:sans-serif;font-size:14px;position:sticky;top:0;z-index:60;box-shadow:0 2px 8px rgba(31,53,86,.18);overflow:hidden;">' + barInner + '</div>';
+  var html;
+  try {
+    html = loadPublicReport_();
+    if (!html) {
+      return wrap_(page_('<h1>' + t_('회계 보고서', 'Financial Report') + '</h1><p>' + t_('보고서가 아직 준비되지 않았습니다.', 'The report is not available yet.') + '</p>', backBar_(base)));
+    }
+  } catch (err) {
+    console.error('member report failed: ' + err);
+    return wrap_(page_('<h1>' + t_('회계 보고서', 'Financial Report') + '</h1><p>' + t_('보고서를 불러오지 못했습니다. ', 'Could not load the report. Please contact ') + esc_(CONTACT_EMAIL) + t_(' 로 알려 주세요.', '.') + '</p>', backBar_(base)));
+  }
+  var wall = payerWall_();
+  if (/<body[^>]*>/i.test(html)) {
+    html = html.replace(/<body[^>]*>/i, function (m) { return m + back; });
+  } else {
+    html = back + html;
+  }
+  if (wall) {
+    if (/<\/body>/i.test(html)) html = html.replace(/<\/body>/i, wall + '</body>');
+    else html += wall;
+  }
+  return HtmlService.createHtmlOutput(html)
+    .setTitle('KCPC 안수집사회 회계 보고서 (FY2027)')
+    .addMetaTag('viewport', 'width=device-width, initial-scale=1');
 }
 
 function printEligible_(email) {
