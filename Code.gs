@@ -600,6 +600,7 @@ function renderHome_(email) {
     if (Utilities.formatDate(new Date(), TIMEZONE, 'yyyy-MM-dd') <= '2027-01-10') {
       songCard = '<div class="card"><h2>' + t_('신년 특송', 'New Year Special Song') + '</h2>' +
         '<p style="margin:0 0 2px"><b>' + t_('2027년 1월 10일 (일)', 'Sunday, January 10, 2027') + '</b></p>' +
+        '<p class="muted" style="margin:0 0 4px">' + t_('1부~4부 예배와 EC 예배에서 특송합니다 (총 5회)', 'Presented at the 1st to 4th services and the EC service (5 times in total)') + '</p>' +
         '<p class="muted" style="margin:0 0 4px">' + t_('곡: 하나님의 부르심 (손경민)', 'Song: 하나님의 부르심 (by Son Kyung-min)') + '</p>' +
         '<p class="muted" style="margin:0 0 4px">' + t_('악보와 파트별 MR(테너 · 베이스 · 전체)이 준비돼 있습니다. 악보와 MR은 저작권 자료이니 폴더 안에서만 사용해 주세요.', 'Sheet music and part MRs (tenor, bass, full) are ready. They are copyrighted materials, so please use them within the folder only.') + '</p>' +
         '<a class="btn" target="_blank" rel="noopener noreferrer" href="https://drive.google.com/drive/folders/1JCEQA_Es_7yADpkVcuRlNvDEyx0LbZpn">' + t_('악보 · MR 폴더 열기', 'Open Sheet Music · MR Folder') + '</a></div>';
