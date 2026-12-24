@@ -288,6 +288,21 @@ var CSS_ =
   '.org{text-align:center;font-size:12px;color:var(--mut);letter-spacing:.3px;margin:18px 0 6px;}' +
   '.ftr{background:#000;color:#fff;text-align:center;padding:30px 16px 26px;}.ftrLogo{width:250px;max-width:80%;height:auto;}.ftrOrg{font-size:13px;font-weight:700;color:#fff;margin:14px 0 4px;}.ftrMail{font-size:13px;font-weight:700;color:var(--gold);margin:0;}' +
   '@media (max-width:480px){.hdrEb{display:none}}' +
+  '.statgrid{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--line);border:1px solid var(--line);border-radius:12px;overflow:hidden;margin:4px 0 6px}' +
+  '.statgrid>div{background:#fff;padding:12px 14px}' +
+  '.sgNum{font-size:24px;font-weight:800;color:#000;line-height:1.15}.sgNum small{font-size:14px;font-weight:500;color:var(--mut)}' +
+  '.sgLab{font-size:12.5px;color:var(--mut);margin-top:2px}' +
+  '.tiles{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:0 0 16px}' +
+  '.tile{background:#fff;border:1px solid var(--line);border-radius:18px;padding:16px;box-shadow:0 1px 3px rgba(0,0,0,.05);text-decoration:none;color:#1A1A1A;display:block}' +
+  '.tile b{font-size:16px;color:#000;display:block;margin:0 0 4px}' +
+  '.tile span{font-size:12.5px;color:var(--mut);line-height:1.45;display:block}' +
+  '.tile .arr{color:var(--org);font-weight:800;font-size:15px;margin-top:8px}' +
+  '.attn{border:1px solid #F5C6A8;background:#FFF7F1;border-radius:18px;padding:16px 18px;margin:0 0 16px}' +
+  '.attn p{font-size:15px;line-height:1.55;margin:6px 0 0}.attn b{color:#B34A00}.attn a{color:#B34A00;font-weight:800;text-decoration:none;white-space:nowrap}' +
+  '.chips{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}' +
+  '.chip{border:1px solid var(--line);border-radius:12px;padding:8px 10px}.chip b{font-size:14px;color:#000;display:block}.chip span{font-size:11px;color:var(--mut);display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
+  '@media (max-width:480px){.chips{grid-template-columns:repeat(2,1fr)}}' +
+  '.morePaid summary{cursor:pointer;list-style:none}.morePaid summary::-webkit-details-marker{display:none}' +
   'p{font-size:16px;line-height:1.6;}';
 
 function backBar_(base) {
@@ -418,9 +433,9 @@ function renderDues_() {
   var unpaid = rows.filter(function (r) { return !r.status; });
   var total = 0, proc = 0;
   paid.forEach(function (r) { total += r.amount; if (r.status !== '완료') proc++; });
-  paid.sort(function (a, b) { return a.date < b.date ? -1 : (a.date > b.date ? 1 : 0); });
+  paid.sort(function (a, b) { return a.date > b.date ? -1 : (a.date < b.date ? 1 : 0); });
   var methodEn = { '현금': 'Cash', '수표': 'Check' };
-  var paidRows = paid.map(function (r) {
+  var paidRowArr = paid.map(function (r) {
     var m = r.method ? (LANG_ === 'en' ? (methodEn[r.method] || r.method) : r.method) : '';
     var meta = [r.date, m, r.amount ? money_(r.amount) : ''].filter(Boolean).join(' · ');
     var st = r.status !== '완료' ? ' <span style="color:#F26A1B;font-weight:700;">' + esc_(t_('처리중', 'Processing')) + '</span>' : '';
@@ -433,11 +448,16 @@ function renderDues_() {
       '<div><b>' + esc_(r.name) + '</b>' +
       (r.en ? ' <span class="en">' + esc_(r.en) + '</span>' : '') +
       '<div class="muted" style="font-size:13px;">' + esc_(meta) + st + '</div>' + note + '</div></div>';
-  }).join('');
-  var unpaidRows = unpaid.map(function (r) {
-    return '<div style="padding:6px 0;border-bottom:1px solid #e3dccb;"><b>' + esc_(r.name) + '</b>' +
-      (r.en ? ' <span class="en">' + esc_(r.en) + '</span>' : '') + '</div>';
-  }).join('');
+  });
+  var paidRows = paidRowArr.slice(0, 10).join('');
+  var paidRest = paidRowArr.slice(10).join('');
+  var paidBlock = paidRows + (paidRest
+    ? '<details class="morePaid"><summary class="btn off">' + t_('전체 ' + paid.length + '명 보기', 'View all ' + paid.length) + '</summary><div>' + paidRest + '</div></details>'
+    : '');
+  var unpaidChips = '<div class="chips">' + unpaid.map(function (r) {
+    return '<div class="chip"><b>' + esc_(r.name) + '</b>' +
+      (r.en ? '<span>' + esc_(r.en) + '</span>' : '') + '</div>';
+  }).join('') + '</div>';
   var followUp = unpaid.filter(function (r) { return FY26_DUES_BASES_.indexOf(String(r.name).replace(/\d+$/, '')) !== -1; });
   var followCard = '';
   if (followUp.length) {
@@ -447,11 +467,6 @@ function renderDues_() {
     }).join('');
     followCard = '<div class="card"><h2>' + t_('작년에 내고 올해 아직 안 낸 분', 'Paid Last Year, Not Yet This Year') + ' (' + followUp.length + ')</h2>' +
       '<p class="muted" style="margin:0 0 6px">' + t_('FY2026 납부 기록 기준 · 납부하시면 자동으로 빠집니다', 'Based on FY2026 payment records · names drop off automatically once paid') + '</p>' + followRows + '</div>';
-  }
-  var bankLine = '';
-  if (d.bank_balance !== null && d.bank_balance !== undefined && d.bank_as_of) {
-    bankLine = '<p style="margin:10px 0 0">' + t_('계좌 잔액 (Chase \u20266489): ', 'Account balance (Chase \u20266489): ') + '<b>' + money_(d.bank_balance) + '</b>' +
-      ' <span class="muted">' + t_('\u00b7 ' + d.bank_as_of + ' 확인', '\u00b7 as of ' + d.bank_as_of) + '</span></p>';
   }
   var methodLine = '';
   if (paid.length) {
@@ -472,21 +487,26 @@ function renderDues_() {
     });
     methodLine = '<p class="muted" style="margin:4px 0 0">' + t_('결제 방법별: ', 'By payment method: ') + mParts.join(' · ') + '</p>';
   }
+  var bankCellD = (d.bank_balance !== null && d.bank_balance !== undefined && d.bank_as_of)
+    ? '<div><div class="sgNum">' + money_(d.bank_balance) + '</div><div class="sgLab">' + t_('계좌 잔액 · ', 'Account balance · ') + esc_(d.bank_as_of) + t_(' 확인', '') + '</div></div>'
+    : '<div><div class="sgNum">' + rows.length + '<small>' + t_(' 명', '') + '</small></div><div class="sgLab">' + t_('전체 명단', 'Total roster') + '</div></div>';
   var summary =
     '<div class="card"><h2>' + t_('FY2027 회비 납부 현황', 'FY2027 Dues Payments') + '</h2>' +
-    '<div class="row"><div><div class="big">' + paid.length + '<small>' + t_(' 명 납부', ' paid') + '</small></div></div>' +
-    '<div><div class="big">' + money_(total) + '<small>' + t_(' 총액', ' total') + '</small></div></div>' +
-    '<div><div class="big">' + unpaid.length + '<small>' + t_(' 명 미납', ' unpaid') + '</small></div></div></div>' +
+    '<div class="statgrid">' +
+    '<div><div class="sgNum">' + paid.length + '<small>' + t_(' 명', '') + '</small></div><div class="sgLab">' + t_('납부', 'Paid') + '</div></div>' +
+    '<div><div class="sgNum">' + money_(total) + '</div><div class="sgLab">' + t_('총액', 'Total') + '</div></div>' +
+    '<div><div class="sgNum">' + unpaid.length + '<small>' + t_(' 명', '') + '</small></div><div class="sgLab">' + t_('미납', 'Unpaid') + '</div></div>' +
+    bankCellD +
+    '</div>' +
     (proc ? '<p class="muted" style="margin:8px 0 0">' + t_('처리 중인 결제가 ' + proc + '건 포함되어 있습니다', proc + ' payment(s) still processing are included') + '</p>' : '') +
-    bankLine +
     methodLine +
     '</div>';
   var inner = '<h1>' + t_('회비 납부 명단', 'Dues Payment List') + '</h1>' +
     '<p class="sub">' + t_('임원 전용 · 회비납부 원장 기준', 'Officer only · from the dues ledger') + '</p>' +
     (rows.length
       ? summary + followCard +
-        '<div class="card"><h2>' + t_('납부자', 'Paid') + ' (' + paid.length + ')</h2>' + (paidRows || '<p class="muted">-</p>') + '</div>' +
-        '<div class="card"><h2>' + t_('미납자', 'Not Yet Paid') + ' (' + unpaid.length + ')</h2>' + (unpaidRows || '<p class="muted">-</p>') + '</div>'
+        '<div class="card"><h2>' + t_('납부자', 'Paid') + ' (' + paid.length + ')</h2>' + (paidBlock || '<p class="muted">-</p>') + '</div>' +
+        '<div class="card"><h2>' + t_('미납자', 'Not Yet Paid') + ' (' + unpaid.length + ')</h2>' + (unpaid.length ? unpaidChips : '<p class="muted">-</p>') + '</div>'
       : '<p>' + t_('회비 원장이 아직 준비되지 않았습니다.', 'The dues ledger is not available yet.') + '</p>');
   return page_(inner, backBar_(base));
 }
@@ -513,10 +533,18 @@ function renderHome_(email) {
   var duesListLink = effOfficer_(email)
     ? '<p style="margin:12px 0 0"><a class="btn" target="_top" href="' + esc_((base ? base + '?page=dues' : '?page=dues') + lq_()) + '">' + t_('납부 명단 보기 (임원 전용)', 'Payer List (Officer only)') + '</a></p>'
     : '';
+  var unpaidN = Math.max(0, (Number(d.target) || 0) - (Number(d.paid_count) || 0));
+  var bankCellH = (d.bank_balance !== null && d.bank_balance !== undefined)
+    ? '<div><div class="sgNum">' + money_(d.bank_balance) + '</div><div class="sgLab">' + t_('계좌 잔액', 'Account balance') + (d.bank_as_of ? ' · ' + esc_(d.bank_as_of) + t_(' 확인', '') : '') + '</div></div>'
+    : '<div><div class="sgNum">' + (d.target || 0) + '<small>' + t_(' 명', '') + '</small></div><div class="sgLab">' + t_('전체 명단', 'Total roster') + '</div></div>';
   var duesCard =
     '<div class="card"><h2>' + t_('FY2027 회비 현황', 'FY2027 Dues') + '</h2>' +
-    '<div class="row"><div><div class="big">' + d.paid_count + '<small>' + t_(' 명 납부', ' paid') + '</small></div></div>' +
-    '<div><div class="big">' + money_(d.paid_total) + '<small>' + t_(' 총액', ' total') + '</small></div></div></div>' +
+    '<div class="statgrid">' +
+    '<div><div class="sgNum">' + d.paid_count + '<small>' + t_(' 명', '') + '</small></div><div class="sgLab">' + t_('납부 완료', 'Paid') + '</div></div>' +
+    '<div><div class="sgNum">' + money_(d.paid_total) + '</div><div class="sgLab">' + t_('총액', 'Total') + '</div></div>' +
+    '<div><div class="sgNum">' + unpaidN + '<small>' + t_(' 명', '') + '</small></div><div class="sgLab">' + t_('미납', 'Unpaid') + '</div></div>' +
+    bankCellH +
+    '</div>' +
     '<p class="muted">' + t_('연회비 1인 $130', '$130 per person') + asOf + '</p>' + payBtn + zeffyGuide + duesListLink + '</div>';
   var signupCard = (d.signup_url && /^https:\/\//.test(d.signup_url))
     ? '<div class="card"><h2>' + t_('부흥회 봉사 신청', 'Revival Volunteers') + '</h2>' +
@@ -529,19 +557,13 @@ function renderHome_(email) {
       '<p class="muted" style="margin:0 0 4px">' + t_('다가오는 행사 티켓을 구매하세요', 'Buy tickets for upcoming events') + '</p>' +
       '<a class="btn" target="_blank" rel="noopener noreferrer" href="' + esc_(d.ticket_url) + '">' + t_('티켓 구매하기', 'Buy Tickets') + '</a></div>'
     : '';
-  var reportCard = effOfficer_(email) ?
-    '<div class="card"><h2>' + t_('회계 보고서', 'Financial Report') + '</h2>' +
-    '<p class="muted" style="margin:0 0 4px">' + t_('FY2023 ~ FY2026 수입, 지출, 이월금 (임원 전용)', 'Income, expenses and balance, FY2023 to FY2026 (Officer only)') + '</p>' +
-    '<a class="btn" target="_top" href="' + esc_(reportUrl) + '">' + t_('보고서 보기', 'View Financial Report') + '</a></div>'
+  var tileReport = effOfficer_(email) ?
+    '<a class="tile" target="_top" href="' + esc_(reportUrl) + '"><b>' + t_('회계 보고서', 'Financial Report') + '</b><span>' + t_('FY2023 ~ FY2026 수입·지출·이월금 (임원 전용)', 'Income, expenses and balance, FY2023 to FY2026 (Officer only)') + '</span><span class="arr">' + t_('보기 ›', 'View ›') + '</span></a>'
     : '';
-  var membersCard =
-    '<div class="card"><h2>' + t_('회원 명단', 'Members') + '</h2>' +
-    '<p class="muted" style="margin:0 0 4px">' + t_('안수집사회 회원 이름과 이메일', 'Member names and email') + '</p>' +
-    '<a class="btn" target="_top" href="' + esc_((base ? base + '?page=members' : '?page=members') + lq_()) + '">' + t_('명단 보기', 'View Members') + '</a></div>';
-  var officersCard =
-    '<div class="card"><h2>' + t_('임원 소개', 'Officers') + '</h2>' +
-    '<p class="muted" style="margin:0 0 4px">' + t_('현재 임원과 역대 임원', 'Current and past officers') + '</p>' +
-    '<a class="btn" target="_top" href="' + esc_((base ? base + '?page=officers' : '?page=officers') + lq_()) + '">' + t_('임원 소개 보기', 'View Officers') + '</a></div>';
+  var tileMembers =
+    '<a class="tile" target="_top" href="' + esc_((base ? base + '?page=members' : '?page=members') + lq_()) + '"><b>' + t_('회원 명단', 'Members') + '</b><span>' + t_('안수집사회 회원 이름과 이메일', 'Member names and email') + '</span><span class="arr">' + t_('보기 ›', 'View ›') + '</span></a>';
+  var tileOfficers =
+    '<a class="tile" target="_top" href="' + esc_((base ? base + '?page=officers' : '?page=officers') + lq_()) + '"><b>' + t_('임원 소개', 'Officers') + '</b><span>' + t_('현재 임원과 역대 임원', 'Current and past officers') + '</span><span class="arr">' + t_('보기 ›', 'View ›') + '</span></a>';
   var PRAYER_SCHED_URL_ = 'https://docs.google.com/spreadsheets/d/17XOpcsKF-JuEIkvLDHSTPYfcU3yoWhkBfjApfP2Qdak/edit';
   var PRAYER_GUIDE_URL_ = 'https://docs.google.com/document/d/1fXZeqd77Q95bkI1a1VH8D0bynSR_Uc42foe4BRLrC6E/edit';
   var prayerCard =
@@ -561,18 +583,30 @@ function renderHome_(email) {
     'if(idx>=0){if(t1)t1.textContent=fmt(S[idx][0])+" · "+S[idx][1];' +
     'if(t2)t2.textContent=(idx+1<S.length)?fmt(S[idx+1][0])+" · "+S[idx+1][1]:"-";}' +
     'else{if(t1)t1.textContent=en?"Schedule to be announced":"\uC21C\uC11C \uC548\uB0B4 \uC608\uC815";if(t2)t2.textContent="-";}})();</scr' + 'ipt>';
-  var handoverCard = effOfficer_(email)
-    ? '<div class="card"><h2>' + t_('임원용 자료', 'Officer Resources') + '</h2>' +
-      '<p class="muted" style="margin:0 0 4px">' + t_('임원을 위한 자료 모음 (임원 전용)', 'Resources for officers (Officer only)') + '</p>' +
-      '<a class="btn" target="_top" href="' + esc_((base ? base + '?page=resources' : '?page=resources') + lq_()) + '">' + t_('자료 보기', 'View Resources') + '</a></div>'
+  var tileHandover = effOfficer_(email)
+    ? '<a class="tile" target="_top" href="' + esc_((base ? base + '?page=resources' : '?page=resources') + lq_()) + '"><b>' + t_('임원용 자료', 'Officer Resources') + '</b><span>' + t_('임원을 위한 자료 모음 (임원 전용)', 'Resources for officers (Officer only)') + '</span><span class="arr">' + t_('보기 ›', 'View ›') + '</span></a>'
     : '';
+  var tilesGrid = '<div class="tiles">' + tileReport + tileMembers + tileOfficers + tileHandover + '</div>';
+  var attnCard = '';
+  if (effOfficer_(email)) {
+    try {
+      var aFollow = readDues_().filter(function (r) { return !r.status && FY26_DUES_BASES_.indexOf(String(r.name).replace(/\d+$/, '')) !== -1; });
+      if (aFollow.length) {
+        attnCard = '<div class="attn"><b>' + t_('오늘 확인할 것', 'Needs attention') + '</b>' +
+          '<p>' + (LANG_ === 'en'
+            ? '<b>' + aFollow.length + '</b> deacons paid last year but have not paid yet this year. '
+            : '작년에 내고 올해 아직 안 낸 분이 <b>' + aFollow.length + '명</b> 있습니다. ') +
+          '<a target="_top" href="' + esc_((base ? base + '?page=dues' : '?page=dues') + lq_()) + '">' + t_('명단 보기 ›', 'View list ›') + '</a></p></div>';
+      }
+    } catch (e2) { console.error('attn failed: ' + e2); }
+  }
   var secHead = function (ko, en, first) {
     return '<p style="margin:' + (first ? '2px' : '22px') + ' 2px 6px;font-size:17px;font-weight:800;color:#000;">' + t_(ko, en) + '</p><div style="width:34px;height:3px;background:#F26A1B;border-radius:2px;margin:0 2px 12px;"></div>';
   };
   var evCards = signupCard + ticketCard;
   var sec1 = evCards ? '<div id="kcpcSec1">' + secHead('준비 중인 행사', 'Events in Preparation', true) + evCards + '</div>' : '';
   var sec2 = secHead('현재 안수집사회 모습', 'Our Association Today', !sec1) +
-    prayerCard + duesCard + reportCard + membersCard + officersCard + handoverCard;
+    prayerCard + duesCard + tilesGrid;
   var pastEvCard = pastEventsCard_(effOfficer_(email));
   var sec3 = secHead('예전 행사', 'Past Events', false) +
     pastEvCard;
@@ -580,6 +614,7 @@ function renderHome_(email) {
     '<span class="eb">' + t_('FY2027 안수집사회', 'FY2027 ORDAINED DEACONS') + '</span>' +
     '<h1>' + t_('안수집사회 대시보드', 'Ordained Deacons Dashboard') + '</h1>' +
     '<p class="sub">' + t_('로그인 계정: ', 'Logged in as ') + esc_(email) + '</p>' +
+    attnCard +
     sec1 +
     sec2 +
     sec3);
