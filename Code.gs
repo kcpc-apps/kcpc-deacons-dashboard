@@ -568,15 +568,12 @@ function renderHome_(email) {
   var sec1 = evCards ? '<div id="kcpcSec1">' + secHead('준비 중인 행사', 'Events in Preparation', true) + evCards + '</div>' : '';
   var sec2 = secHead('현재 안수집사회 모습', 'Our Association Today', !sec1) +
     prayerCard + duesCard + reportCard + membersCard + officersCard + handoverCard;
-  var revivalPastCard =
-    '<div class="card"><h2>' + t_('부흥회 봉사', 'Revival Volunteers') + '</h2>' +
-    '<p class="muted" style="margin:0 0 4px">' + t_('10/15(목) ~ 10/17(토) 교통 봉사', 'Traffic volunteers, Oct 15 (Thu) to 17 (Sat)') + '</p>' +
-    '<p class="muted" style="margin:0">' + t_('종료된 행사입니다', 'This event has ended') + '</p></div>';
+  var pastEvCard = pastEventsCard_();
   var fffMoveScript = effOfficer_(email) ?
     '<script>(function(){var n=new Date();n.setHours(0,0,0,0);var e=new Date(2026,9,31);if(n>e){var c=document.getElementById("kcpcFffCard"),p=document.getElementById("kcpcFffPast");if(c&&p){p.appendChild(c);var s1=document.getElementById("kcpcSec1");if(s1&&!s1.querySelector(".card"))s1.style.display="none";var d=document.getElementById("kcpcDday");if(d)d.textContent="' + t_('종료', 'Ended') + '";}}})();</scr' + 'ipt>'
     : '';
   var sec3 = secHead('예전 행사', 'Past Events', false) +
-    '<div id="kcpcFffPast"></div>' + revivalPastCard + fffMoveScript;
+    '<div id="kcpcFffPast"></div>' + pastEvCard + fffMoveScript;
   return page_(
     '<span class="eb">' + t_('FY2027 안수집사회', 'FY2027 ORDAINED DEACONS') + '</span>' +
     '<h1>' + t_('안수집사회 대시보드', 'Ordained Deacons Dashboard') + '</h1>' +
@@ -584,6 +581,38 @@ function renderHome_(email) {
     sec1 +
     sec2 +
     sec3);
+}
+
+// FY2027 지난 행사 카드 (메인 '예전 행사' 섹션): 행사 시트에서 이미 지난 FY2027 행사만 추려 보여준다.
+function pastEventsCard_() {
+  var evs = readEvents_();
+  var now = new Date();
+  var cy = now.getFullYear(), cm = now.getMonth() + 1;
+  var held = evs.filter(function (ev) {
+    if (ev.yr !== 'FY2027') return false;
+    if (ev.stat === '계획만 확인') return false;
+    var mo = parseInt(ev.mo, 10);
+    if (isNaN(mo)) return false;
+    var y = mo >= 10 ? 2026 : 2027;
+    return (y < cy) || (y === cy && mo <= cm);
+  });
+  held.sort(function (a, b) {
+    var ma = parseInt(a.mo, 10), mb = parseInt(b.mo, 10);
+    var ka = ma >= 10 ? ma - 12 : ma, kb = mb >= 10 ? mb - 12 : mb;
+    return ka - kb;
+  });
+  if (!held.length) return '';
+  var MON_ = ['', 'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  var rows = held.map(function (ev) {
+    var mo = parseInt(ev.mo, 10);
+    var moLbl = LANG_ === 'en' ? (MON_[mo] || ev.mo) : ev.mo + '월';
+    var place = ev.place ? ' <span style="color:var(--mut);font-weight:400;">· ' + esc_(ev.place) + '</span>' : '';
+    var sub = ev.retro ? '<span style="display:block;font-size:12.5px;color:#5B6B85;margin-top:2px;">' + esc_(ev.retro) + '</span>' : '';
+    return '<div style="padding:7px 0;border-bottom:1px solid #F1EDE0;">' +
+      '<span style="font-weight:700;color:#000;white-space:nowrap;">' + esc_(moLbl) + '</span> ' +
+      '<b>' + esc_(ev.nm) + '</b>' + place + sub + '</div>';
+  }).join('');
+  return '<div class="card"><h2>' + t_('FY2027 지난 행사', 'FY2027 Past Events') + '</h2>' + rows + '</div>';
 }
 
 // 한글 이름의 초성 문자열 (예: 최혜웅 -> ㅊㅎㅇ). 초성 검색용.
@@ -1239,7 +1268,7 @@ function renderNumbers_() {
     num(t_('82명', '82'), t_('역대 임원 연인원', 'Officer Terms in Total'), t_('15개 연도 임원 명단 합계', 'Sum of 15 yearly rosters')) +
     num(t_('8명', '8'), t_('역대 회장', 'Past Presidents'), t_('연임 포함 연인원 15명', '15 terms including re-elections')) +
     num(t_(evs.length + '건', String(evs.length)), t_('기록된 행사', 'Recorded Events'), t_('FY2013부터 FY2027까지', 'From FY2013 to FY2027')) +
-    num(t_('58건', '58'), t_('회고가 남은 행사', 'Events with Notes'), t_('행사 기록의 84%', '84% of event records')) +
+    num(t_('60건', '60'), t_('회고가 남은 행사', 'Events with Notes'), t_('행사 기록의 85%', '85% of event records')) +
     '</div>' +
     '<div class="card"><h2>' + t_('연도별 행사 수', 'Events by Year') + '</h2>' + bars +
     '<p class="muted" style="font-size:12.5px;margin:8px 0 0;">' + t_('가장 바쁜 해는 FY2026 (14건), 그 다음이 FY2025 (12건)입니다. 이 숫자는 안수집사회 공유 폴더에서 찾은 자료만으로 집계했습니다. 오래된 해일수록 남은 기록이 적어 행사 수가 적게 보일 수 있습니다.', 'The busiest year was FY2026 (14 events), then FY2025 (12). Counts come only from materials found in the deacons shared folder. Older years have fewer surviving records, so their counts look smaller.') + '</p></div>' +
