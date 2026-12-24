@@ -1518,7 +1518,7 @@ function payerWall_() {
       return '<div style="text-align:center"><div>' + ph + '</div><div style="font-size:12px;margin-top:4px;color:#1c1c1c">' + esc_(r.name) + '</div></div>';
     }).join('');
     return '<div style="max-width:560px;margin:0 auto;padding:4px 14px 30px;font-family:-apple-system,BlinkMacSystemFont,\'Segoe UI\',\'Malgun Gothic\',sans-serif">' +
-      '<h2 style="font-size:17px;margin:0 0 12px;color:#111">납부자 사진 · Payer Photos (' + paid.length + ')</h2>' +
+      '<h2 style=\"font-size:17px;margin:0 0 12px;color:#111\">' + t_('회비 내주신 분들 (' + paid.length + '명)', 'Members Who Paid (' + paid.length + ')') + '</h2>' +
       '<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px">' + cells + '</div></div>';
   } catch (e) { console.error('payer wall failed: ' + e); return ''; }
 }
@@ -1547,11 +1547,16 @@ function memberReportPage_() {
   } else {
     html = back + html;
   }
-  if (wall) {
-    // 사진 벽은 보고서 푸터 앞에 넣는다 (푸터가 페이지 맨 아래에 오도록)
-    if (/<footer>/i.test(html)) html = html.replace(/<footer>/i, wall + '<footer>');
-    else if (/<\/body>/i.test(html)) html = html.replace(/<\/body>/i, wall + '</body>');
-    else html += wall;
+  // 전체 거래 내역은 맨 마지막으로: 사진 벽 뒤, 푸터 앞으로 옮긴다
+  var txBlock = '';
+  var txm = html.match(/<details class="card" id="txBox">[\s\S]*?<\/details>/);
+  if (txm) { txBlock = txm[0]; html = html.replace(txBlock, ''); }
+  var tail = wall + txBlock;
+  if (tail) {
+    // 사진 벽과 거래 내역은 보고서 푸터 앞에 넣는다 (푸터가 페이지 맨 아래에 오도록)
+    if (/<footer>/i.test(html)) html = html.replace(/<footer>/i, tail + '<footer>');
+    else if (/<\/body>/i.test(html)) html = html.replace(/<\/body>/i, tail + '</body>');
+    else html += tail;
   }
   return HtmlService.createHtmlOutput(html)
     .setTitle('KCPC 안수집사회 회계 보고서 (FY2027)')
