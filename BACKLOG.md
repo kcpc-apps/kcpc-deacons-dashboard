@@ -16,8 +16,8 @@
 - [ ] PAUL KIM = 김동현9, Tom Cho = 조태홍 — 강한 근거 있으나 최종 확인 대기
 
 ## 사람 일정 (임원·타인이 움직여야 함)
-- [ ] kcpc-apps Owner 추가 — 임원 GitHub 계정 확인 후 회장부터 초대 (트래킹 goal_b1f7906e3bc5)
-- [ ] 마이그레이션 2축 — Zeffy 소유권을 deacon.mng@kcpc.org로 이전 + Zelle 수신 구조 검토 (트래킹 goal_9dab60a574eb)
+- [ ] kcpc-apps Owner 추가 — 임원 GitHub 계정 확인 후 회장부터 초대
+- [ ] 마이그레이션 2축 — Zeffy 소유권을 deacon.mng@kcpc.org로 이전 + Zelle 수신 구조 검토
 - [ ] SOP 시범 검수 — 서기 정요셉이 SOP만 보고 연습 변경 1회
 - [ ] 플랜 승인 기록 — 임원 회의 공유 후 회장 승인으로 기록, 이후 전환 선언
 - [ ] 교회 계정 없는 회원 11명 — ithelpdesk 연계 계정 발급 안내를 임원 회의 안건으로

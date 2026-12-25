@@ -8,6 +8,11 @@
 - restore-drill.py — 스냅샷으로 새 스프레드시트를 복원하는 훈련 스크립트 (RESTORE.md).
 - fetch_report.py — 시트에 청크로 저장된 보고서 본문을 다시 읽어 한 파일로 합칩니다 (SOP 4장).
 
+- appsscript.json, clasp.json.example — clasp 프로젝트 구성 파일 예시 (SOP 8장).
+- check-example.js — 배포 전 자동 검증 하네스의 기준 예시 (최신 버전용). 새 버전을 만들 때 이 형식을 따라 해당 버전용 검사를 만듭니다.
+
 경로와 계정은 운영자의 작업 환경을 전제로 합니다. 이어받는 사람은 자기 환경에 맞게 경로를 고쳐서 씁니다. 비밀값은 스크립트에 넣지 않습니다.
+
+솔직한 전제 하나: 이 스크립트들은 현재 운영 환경의 도구(Google Workspace CLI, GitHub push 도구)를 호출합니다. 다른 환경에서 이어받는 사람은 그 호출 부분만 자기 환경의 Google·GitHub 접근 방법으로 바꾸면 되며, 절차와 검증 로직은 그대로 씁니다.
 
 © 2026 Young Ma Studio

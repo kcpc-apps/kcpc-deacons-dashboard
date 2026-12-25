@@ -10,19 +10,15 @@ for tab in "회비납부" "Data" "행사" "회원정보"; do
   /opt/hatch/bin/hatch_gws_cli sheets spreadsheets values get \
     --params "{\"spreadsheetId\":\"$SID\",\"range\":\"$tab\"}" --format csv > "$D/$tab.csv"
 done
-cd "$BASE" && python3 fetch_report.py >/dev/null 2>&1
-cp report-backup-2026-12-05.html "$D/officer-report.html"
+cd "$BASE" && python3 fetch_report.py "$D/officer-report.html" >/dev/null 2>&1
 /opt/hatch/bin/hatch_gws_cli sheets spreadsheets values get \
   --params "{\"spreadsheetId\":\"$SID\",\"range\":\"Public Report!A1\"}" --format json > /tmp/pub-snap.json
-python3 - <<'PY'
+SNAP_OUT="$D/public-report.html" python3 - <<'PY'
 import json, os
 d = json.load(open('/tmp/pub-snap.json'))
 v = d['values'][0][0]
 assert v.startswith('~')
-day = os.popen("TZ=America/New_York date +%F").read().strip()
-import sys
-out = os.path.expanduser('~/workspace/kcpc-deacons/snapshots/%s/public-report.html' % (os.environ.get('SNAP_DAY') or day))
-open(out, 'w', encoding='utf-8').write(v[1:])
+open(os.environ['SNAP_OUT'], 'w', encoding='utf-8').write(v[1:])
 PY
 ls -la "$D"
 echo "SNAPSHOT OK $DAY"
