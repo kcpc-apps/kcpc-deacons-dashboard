@@ -6,9 +6,10 @@
 
 ## 라이브 버전
 
-- 코드 버전: v86 / Apps Script Version 157 (2026-12-24 배포)
+- 코드 버전: v86 / Apps Script Version 157 (2026-12-26, v88 테스트 롤백으로 복귀)
+- 내용: v88 특새 안내 카드 테스트 배포(Version 159)를 확인한 뒤 RESTORE 길 1로 고정 배포를 Version 157로 재배포해 v86으로 복귀했습니다. 특새 카드는 현재 라이브에 없습니다. 테스트 종료.
+- 2026-12-26: 두 저장소(kcpc-deacons-dashboard, kcpc-soonjang) 공개 전환 완료 — 전환 전 개인 정보(개인 이메일·전화번호) 마스킹을 마쳤습니다. 라이브 버전과 숫자 변경 없음.
 - 2026-12-26: 인수인계 UAT 후속 문서·도구 보완 (deploy.sh 안전장치, SOP 보완, START-HERE 지름길). 라이브 버전과 숫자 변경 없음.
-- 내용: 신년 특송 카드 (예배 횟수 표시 포함)
 - 라이브 주소: https://tinyurl.com/kcpc-deacons
 - 직전 안정 버전: v85 / Version 156
 
