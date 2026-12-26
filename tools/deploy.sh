@@ -2,6 +2,12 @@
 # 안수집사회 대시보드 배포 스크립트
 # 사용법: ./deploy.sh vNN "변경 설명"          → 1단계: 라이브 백업 + diff + 하네스까지만
 #         ./deploy.sh vNN "변경 설명" --push   → 2단계까지: GitHub push + clasp 배포
+#
+# 안전장치: 배포 소스(~/workspace/upload/Code.gs)가 라이브 코드와 다르면 크게 경고하고,
+#           --push 실행은 그대로 중단합니다. 차이를 전부 확인했고 의도한 변경일 때만
+#           DEPLOY_CONFIRM_DIFF=1 을 붙여 다시 실행하세요.
+# 무변경 재배포: 라이브 백업본을 배포 소스에 복사해 라이브와 동일하게 맞춘 뒤 --push 합니다.
+#           cp ~/workspace/kcpc-deacons/backups-live/Code-live-<시각>.gs ~/workspace/upload/Code.gs
 set -euo pipefail
 V=${1:?버전 라벨 필요 (예: v80)}
 DESC=${2:?변경 설명 필요}
@@ -21,11 +27,26 @@ mkdir -p "$WORK/backups-live"
 cp "$TMP/Code.js" "$WORK/backups-live/Code-live-$STAMP.gs"
 echo "백업 저장: backups-live/Code-live-$STAMP.gs"
 
-echo "== 라이브 vs 새 코드 diff =="
+echo "== 라이브 vs 배포 소스 diff =="
 if diff -q "$TMP/Code.js" "$UP/Code.gs" >/dev/null; then
-  echo "차이 없음 — 배포할 변경이 없습니다."
+  echo "차이 없음 — 무변경 재배포입니다 (배포 소스가 라이브와 동일)."
 else
-  diff "$TMP/Code.js" "$UP/Code.gs" | grep -c '^[<>]' | xargs echo "변경 줄 수:" || true
+  CHANGED=$(diff "$TMP/Code.js" "$UP/Code.gs" | grep -c '^[<>]' || true)
+  echo "변경 줄 수: ${CHANGED:-0}"
+  echo "************************************************************"
+  echo "** 경고: 배포 소스가 라이브 코드와 다릅니다."
+  echo "** 의도한 변경이 아니면 배포하지 마세요. 미승인 파일이"
+  echo "** 그대로 라이브에 나간 사고가 있었습니다 (2026-12-26 UAT)."
+  echo "** 전체 차이 확인: diff \"$WORK/backups-live/Code-live-$STAMP.gs\" \"$UP/Code.gs\""
+  echo "************************************************************"
+  if [ "$PUSH" = "--push" ] && [ "${DEPLOY_CONFIRM_DIFF:-}" != "1" ]; then
+    echo "중단: 차이가 있는 상태에서는 --push 배포를 진행하지 않습니다."
+    echo "차이를 전부 확인했고 의도한 변경일 때만 다시 실행하세요:"
+    echo "  DEPLOY_CONFIRM_DIFF=1 ./deploy.sh $V \"$DESC\" --push"
+    echo "무변경 재배포가 목적이면 백업본을 소스에 복사해 맞춘 뒤 다시 실행하세요:"
+    echo "  cp \"$WORK/backups-live/Code-live-$STAMP.gs\" \"$UP/Code.gs\""
+    exit 1
+  fi
 fi
 
 if [ -f "$WORK/build/check-$V.js" ]; then

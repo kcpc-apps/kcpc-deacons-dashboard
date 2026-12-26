@@ -3,6 +3,8 @@
 기준일: 2026-12-24
 
 - deploy.sh — 코드 배포 파이프라인 (라이브 코드 대조, 검증 하네스, GitHub push, clasp 배포). 사용법은 파일 안의 주석과 SOP 5장을 따릅니다.
+  - **경고 (안전장치)**: 배포 소스(~/workspace/upload/Code.gs)가 라이브 코드와 다르면 deploy.sh가 크게 경고하고, --push 실행은 그대로 중단합니다. 차이를 전부 확인했고 의도한 변경일 때만 DEPLOY_CONFIRM_DIFF=1 을 붙여 다시 실행하세요. 미승인 파일이 라이브에 나간 사고가 실제로 있었습니다 (2026-12-26 UAT).
+  - **무변경 재배포**: 라이브 백업본(backups-live/Code-live-<시각>.gs)을 배포 소스에 복사해 라이브와 동일하게 맞춘 뒤 --push 합니다. 차이가 없으면 "무변경 재배포"로 표시되고 그대로 진행됩니다.
 - snapshot.sh — 시트 스냅샷 내보내기와 정합성 검사 실행 (SOP 9-2).
 - check-consistency.py — 네 곳의 핵심 숫자 대조 검사 (SOP 9-4).
 - restore-drill.py — 스냅샷으로 새 스프레드시트를 복원하는 훈련 스크립트 (RESTORE.md).
