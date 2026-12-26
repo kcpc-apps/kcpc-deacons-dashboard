@@ -1,0 +1,69 @@
+name: Deploy dashboard (clasp)
+
+# 배포 경로 (SOP 배포 절 참조):
+# - main에 Code.gs 변경이 푸시되면 자동 배포
+# - Actions 탭에서 수동 실행(workflow_dispatch)도 가능
+# clasp 로그인은 CLASPRC_JSON secret 사용 (youngmin.ma@kcpc.org, 임시.
+# 인계 시 deacon.mng@kcpc.org 토큰으로 교체할 것)
+
+on:
+  push:
+    branches: [main]
+    paths: [Code.gs]
+  workflow_dispatch:
+
+concurrency: deploy-dashboard
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Install clasp
+        run: npm install -g @google/clasp@3.4.1
+
+      - name: Write clasp credentials
+        env:
+          CLASPRC_JSON: ${{ secrets.CLASPRC_JSON }}
+        run: |
+          if [ -z "$CLASPRC_JSON" ]; then
+            echo "::error::CLASPRC_JSON secret is not set. 배포를 중단합니다."
+            exit 1
+          fi
+          printf '%s' "$CLASPRC_JSON" > ~/.clasprc.json
+          chmod 600 ~/.clasprc.json
+
+      - name: Prepare clasp project
+        run: |
+          mkdir -p clasp-work
+          cp Code.gs clasp-work/Code.gs
+          cp tools/appsscript.json clasp-work/appsscript.json
+          printf '%s' '{"scriptId":"1kPTZR2hrMKpYFCxbLlRpi44Vvj7RBXbVfYqs5EdOguAPM1cZ11KDao5V"}' > clasp-work/.clasp.json
+
+      - name: clasp push
+        working-directory: clasp-work
+        run: clasp push --force
+
+      - name: Create version
+        id: version
+        working-directory: clasp-work
+        run: |
+          DESC="GitHub Actions deploy ${GITHUB_SHA::7}"
+          VEROUT=$(clasp version "$DESC")
+          echo "$VEROUT"
+          VERNUM=$(echo "$VEROUT" | grep -oE 'version [0-9]+' | grep -oE '[0-9]+' | tail -1)
+          if [ -z "$VERNUM" ]; then
+            echo "::error::버전 번호를 파싱하지 못했습니다."
+            exit 1
+          fi
+          echo "vernum=$VERNUM" >> "$GITHUB_OUTPUT"
+          echo "desc=$DESC" >> "$GITHUB_OUTPUT"
+
+      - name: Redeploy web app
+        working-directory: clasp-work
+        run: clasp redeploy AKfycbzMUCrTfNQR0q-i2N0QZE5n5cRuhImGLzmbISsvNsCbfly3lgFaRyY6h0-KDH9b0yxr -V "${{ steps.version.outputs.vernum }}" -d "${{ steps.version.outputs.desc }}"
