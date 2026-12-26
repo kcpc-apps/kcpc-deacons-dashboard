@@ -76,6 +76,18 @@ Zelle, 현금, 수표로 낸 회비는 Zeffy에 수동 입력(Log a payment, 감
 5. **검증 (하네스)** — build/check-vNN.js를 기존 check-v85.js와 같은 방식으로 만들어 전부 통과시킵니다. 확인할 것: ① 종료일 이전 날짜에서 새 카드가 렌더된다 ② 종료일 다음 날짜에서 카드가 숨겨진다 ③ 기존 카드(songCard·signupCard·ticketCard)와 나머지 섹션이 베이스와 같다 ④ 베이스와의 diff가 카드 관련 변경뿐이다 (미승인 준비본의 변경이 섞이지 않았다).
 6. **배포와 기록** — 5장 절차를 따릅니다. deploy.sh 1단계 diff에서 의도하지 않은 차이가 보이면 멈추고, 의도한 변경만 있을 때만 DEPLOY_CONFIRM_DIFF=1을 붙여 진행합니다. 끝나면 CHANGELOG에 기록하고 STATUS.md의 버전을 갱신합니다 (1장 6단계).
 
+### 5-2. 자동 배포 (GitHub Actions)
+
+저장소의 .github/workflows/deploy.yml이 배포를 자동으로 실행합니다 (2026-12-26 구축). 트리거는 두 가지입니다. ① main 브랜치에 Code.gs 변경이 푸시될 때 ② GitHub Actions 화면에서 수동으로 실행(Run workflow)할 때.
+
+흐름은 5장과 같습니다. 워크플로가 Actions secret CLASPRC_JSON을 ~/.clasprc.json으로 써 넣고, clasp push → 새 버전 생성 → 고정 배포를 그 버전으로 재배포합니다. 배포 주소는 바뀌지 않습니다.
+
+토큰 주인: 현재 youngmin.ma@kcpc.org이며 임시 상태입니다. 토큰이 만료되거나 무효가 되면 자동 배포가 실패합니다. 그 경우 토큰 주인 계정으로 clasp login을 다시 받아 secret을 교체합니다. 인계 시에는 공용 계정 deacon.mng@kcpc.org로 로그인해 받은 토큰으로 교체합니다 (그 계정의 로그인 정보가 아직 없어 미실행).
+
+주의: 자동 배포에서는 main에 Code.gs를 올리는 것 자체가 곧 라이브 배포입니다. 올리기 전에 5장의 ① 배포 소스 확인과 ② 하네스 검증을 반드시 먼저 끝냅니다.
+
+기존 로컬 경로(deploy.sh)도 그대로 남아 있습니다. 로컬 환경에서 직접 배포할 때는 5장 절차를 따릅니다.
+
 ## 6. 문제 복구 (롤백)
 
 배포가 잘못되면 Apps Script에서 직전 안정 버전으로 재배포하면 즉시 되돌아갑니다. 직전 안정 버전은 STATUS.md와 CHANGELOG에 기록돼 있습니다. 시트 숫자를 잘못 바꿨으면 CHANGELOG와 원장 기록을 보고 되돌립니다. 시트 전체 사고 시의 복원 절차는 RESTORE.md를 따릅니다.
