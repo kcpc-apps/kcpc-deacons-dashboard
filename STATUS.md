@@ -6,14 +6,14 @@
 
 ## 라이브 버전
 
-- 코드 버전: v86 / Apps Script Version 161 (2026-12-26, GitHub Actions 자동 배포 테스트 실행으로 고정 배포를 Version 161로 재배포, 내용은 v86 그대로 무변경)
-- 내용: 특새(특별새벽기도회) 안내 카드 콜드 테스트 배포(v89 / Version 160)를 확인한 뒤, 고정 배포를 Version 157로 재배포해 v86으로 복귀했습니다. 특새 카드는 라이브에 없습니다. 콜드 테스트 종료.
+- 코드 버전: v90 / Apps Script Version 162 (2026-12-26, GitHub Actions 자동 배포, 커밋 133deea)
+- 내용: 홈 준비 중인 행사 맨 위에 특새(특별새벽기도회) 안내 카드 추가. 2027-01-03부터 자동 숨김. 나머지는 v86과 같습니다. (앞선 v88·v89는 테스트 배포 후 롤백된 버전입니다)
 - 2026-12-26: GitHub Actions 자동 배포 구축 — 저장소에 .github/workflows/deploy.yml을 추가하고 Actions secret CLASPRC_JSON(토큰 주인 youngmin.ma@kcpc.org, 임시 — 인계 시 deacon.mng@kcpc.org로 교체 예정)을 등록했습니다. 테스트 실행 성공으로 Version 161을 만들고 고정 배포를 재배포했으며, 내용은 v86 그대로입니다. 이제 Code.gs가 main에 올라가면 자동으로 배포됩니다. (자세한 절차는 SOP 5-2장)
 - 2026-12-26: 콜드 테스트 후속 문서 보완 — 공개 인계 페이지에 라이브 코드 전문 페이지(code-deacons.html)를 추가하고, SOP에 홈 안내 카드 추가 절차(5-1장)와 일상 변경 등급·승인 지점 표준 문구를 명문화했습니다. 라이브 버전과 숫자 변경 없음.
 - 2026-12-26: 두 저장소(kcpc-deacons-dashboard, kcpc-soonjang) 공개 전환 완료 — 전환 전 개인 정보(개인 이메일·전화번호) 마스킹을 마쳤습니다. 라이브 버전과 숫자 변경 없음.
 - 2026-12-26: 인수인계 UAT 후속 문서·도구 보완 (deploy.sh 안전장치, SOP 보완, START-HERE 지름길). 라이브 버전과 숫자 변경 없음.
 - 라이브 주소: https://tinyurl.com/kcpc-deacons
-- 직전 안정 버전: v86 / Version 157
+- 직전 안정 버전: v86 / Version 161
 
 ## FY2027 숫자 (정산 완료 기준)
 
