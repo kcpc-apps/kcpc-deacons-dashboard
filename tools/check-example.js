@@ -6,14 +6,14 @@ function sheet(rows) {
 }
 const roster = sheet([
   ['이름', '영문', '이메일'],
-  ['강상용', 'Sangyong Kang', 'kang315611@gmail.com'],
+  ['강상용', 'Sangyong Kang', 'ka***@gmail.com'],
   ['최혜웅', 'Dave Choi', 'dave.choi@kcpc.org'],
 ]);
 const info = sheet([
   ['이름', '이메일', '전화', '사진'],
-  ['강상용', 'kang315611@gmail.com', '703-111-2222', ''],
-  ['최혜웅', 'dave.choi@kcpc.org', '703-542-5741', ''],
-  ['마영민', 'youngmin.ma@kcpc.org', '217-721-5853', 'QUJDRA=='],
+  ['강상용', 'ka***@gmail.com', '703-111-2222', ''],
+  ['최혜웅', 'dave.choi@kcpc.org', '703-***-****', ''],
+  ['마영민', 'youngmin.ma@kcpc.org', '217-***-****', 'QUJDRA=='],
 ]);
 const duesRows = [
   ['이름', '영문이름', '납부일', '금액', '방법', '상태', '비고'],
