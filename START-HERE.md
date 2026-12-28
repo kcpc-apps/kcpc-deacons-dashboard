@@ -5,9 +5,11 @@
 ## 사람이 읽는 부분 (여기까지만 읽으면 됩니다)
 
 - 이 문서는 안수집사회 대시보드를 이어받는 사람을 위한 것입니다. 순장 서포트 앱은 담당 팀이 따로 있고, 이 문서를 읽는 사람은 알 필요가 없습니다.
-- 시작은 한 줄이면 됩니다. 아래 한 줄을 Muse(주 도구)나 Claude Code(예비 도구)에 붙여 넣으세요. 나머지는 AI가 알아서 합니다. 다른 AI(ChatGPT, Gemini 등)는 2026-12-26 인수인계 시험에서 끝까지 해내지 못했으니 쓰지 마세요.
+- 시작은 한 줄이면 됩니다. 아래 상자 안의 한 줄을 Muse(주 도구)나 Claude Code(예비 도구)에 붙여 넣으세요. 나머지는 AI가 알아서 합니다. 다른 AI(ChatGPT, Gemini 등)는 2026-12-26 인수인계 시험에서 끝까지 해내지 못했으니 쓰지 마세요.
 
+```
 이 문서를 읽고, 적힌 순서대로 시작해줘: https://docs.google.com/document/d/1Z2ErM4MmDMrYq8z8TZuJmoROwIcTpqTDcA86Mv7V0ew/edit
+```
 
 - 교회 계정, 비밀번호 같은 인계에 필요한 것은 현재 담당에게서 직접 받습니다. 현재 담당: 회계 마영민 (youngmin.ma@kcpc.org). 공용 문의: deacon.mng@kcpc.org
 - 급히 현황만 보려면 라이브 화면 https://tinyurl.com/kcpc-deacons 와 공개 회계보고 https://kcpc-apps.github.io/kcpc-pages/fy2027-report/ 를 여세요.
