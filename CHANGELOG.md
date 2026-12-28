@@ -6,6 +6,7 @@
 
 | 날짜 | 변경 | 내용 | 변경자 | 승인 |
 |---|---|---|---|---|
+| 2026-12-28 | 읽기본 동기화 도구 | Drive 03_SOP 읽기본 7개를 제자리에서 갱신하는 Apps Script 도구 추가 — 프로젝트 "KCPC 대시보드 문서 동기화"의 syncDriveDocs()가 저장소 main의 .md를 읽어 각 Google 문서에 같은 ID로 다시 써 넣음. 원본은 tools/sync-drive-docs.gs, 방법은 SOP 12절에 기록. 이 도구로 12-26 이후 바뀐 정본(PR 방식, v90 등)을 읽기본에 반영 | 회계 | 사용자(회계) 지시 |
 | 2026-12-26 | PR 방식 도입 | 코드 변경 방식을 PR(풀 리퀘스트) 결재로 전환 — 브랜치에서 작업해 PR로만 main에 병합하고, main 직접 푸시는 브랜치 보호로 차단. 병합이 곧 승인 기록 (일상 변경은 회계 또는 위임받은 Muse, 구조 변경은 임원 과반 승인 뒤 병합). 병합되면 GitHub Actions 자동 배포. .github/CODEOWNERS로 Code.gs PR은 회계(youngmma)에게 자동 알림. 긴급 우회는 저장소 소유자만 가능하고 사유를 CHANGELOG에 기록. SOP 5-3장 신설 | 회계 | 사용자(회계) 지시 |
 | 2026-12-26 | v90 배포 (Version 162) | 홈 준비 중인 행사 맨 위에 특새(특별새벽기도회) 안내 카드 추가 (2026-12-28~2027-01-02, 평일 오전 5:00, 토요일 오전 6:30, 1월 1일 없음, 12월 28일 Promiseland 특송, 지나면 자동 숨김). GitHub Actions 자동 배포, 커밋 133deea. 되돌릴 때는 v86 / Version 161 | 회계 | 사용자(회계) 지시 |
 | 2026-12-26 | 자동 배포 구축 | GitHub Actions 자동 배포 구축 — .github/workflows/deploy.yml 추가(커밋 cf5c806), Actions secret CLASPRC_JSON 등록(토큰 주인 youngmin.ma@kcpc.org, 임시 — 인계 시 deacon.mng@kcpc.org로 교체 예정). 테스트 실행 성공으로 Version 161 생성, 고정 배포를 @161로 재배포. 내용은 v86 그대로 무변경 | 회계 | 사용자(회계) 지시 |

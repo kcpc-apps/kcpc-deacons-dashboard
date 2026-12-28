@@ -171,6 +171,7 @@ Condolence gift advance
 ## 12. 문서 동기화 규칙
 
 - 문서의 정본은 GitHub 저장소의 .md 파일입니다. 공유 드라이브 03_SOP의 Google 문서들은 임원이 읽는 사본이며, 정본이 바뀌면 같은 작업에서 사본도 갱신합니다.
+- 읽기본 갱신 방법: Apps Script 프로젝트 "KCPC 대시보드 문서 동기화" (스크립트 ID 1tNlZsWwPZi-8P9kO9u4Htp-2TIX5Brp88sKTal4ojbgApdj3z1CvLM5j, 교회 계정 드라이브)에서 syncDriveDocs()를 실행합니다. 저장소 main의 .md 7개를 읽어 각 Google 문서에 같은 문서 ID로 다시 써 넣습니다. 스크립트 원본은 저장소 tools/sync-drive-docs.gs에 보관합니다. (구글 문서는 "새 버전 업로드"가 없고, 편집기 붙여넣기도 막혀 있어 이 스크립트 방식이 유일한 제자리 갱신 방법입니다.)
 - CHANGELOG는 양쪽(저장소 CHANGELOG.md와 Drive 문서)에 같은 행을 남깁니다.
 - STATUS.md는 배포하거나 숫자를 바꿀 때마다 갱신합니다. 기준일을 함께 고칩니다.
 - 순장 서포트 앱과 공통 설정을 바꿀 때는 START-HERE-ALL.md의 상호 정렬 규칙을 따릅니다.
