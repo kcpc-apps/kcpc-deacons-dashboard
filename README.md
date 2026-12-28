@@ -3,15 +3,14 @@
 Google Apps Script 웹앱입니다. 교회 계정(kcpc.org) 로그인과 허용 명단(Allowlist) 확인 후 입장하고, 회비 현황과 회계 보고서를 보여줍니다.
 
 - 라이브 주소: https://tinyurl.com/kcpc-deacons
-- 두 대시보드를 함께 다룬다면: 먼저 [START-HERE-ALL.md](START-HERE-ALL.md) (전체 시작 안내)
-- 이 앱만 이어받는다면: [START-HERE.md](START-HERE.md) (이어받기 안내)
+- 이어받기 시작점: [START-HERE.md](START-HERE.md) (이어받기 안내)
 
 ## 문서
 
-기준일: 2026-12-24. 문서의 정본은 이 저장소의 .md 파일입니다. 공유 드라이브 03_SOP의 Google 문서들은 임원이 읽는 사본입니다 (동기화 규칙은 SOP 12장).
+기준일: 2026-12-28. 문서의 정본은 이 저장소의 .md 파일입니다. 공유 드라이브 03_SOP의 Google 문서들은 임원이 읽는 사본입니다 (동기화 규칙은 SOP 12장).
 
-- START-HERE-ALL.md — KCPC 대시보드 전체(안수집사회 + 순장 앱) 시작 안내와 공통 규칙
-- START-HERE.md — 이 앱의 이어받기 안내 (계정, 접근, 시작 순서)
+- START-HERE.md — 이 앱의 이어받기 시작 안내 (쓰는 법, 계정, 주소, 시작 순서, 공통 규칙)
+- START-HERE-ALL.md — 구 통합 안내 (2026-12-28 앱별 분리 후 안내판으로만 유지)
 - STATUS.md — 라이브 버전과 현재 숫자 (정본)
 - SOP.md — 일상 운영, 배포, 백업, 정기 자동 작업 절차
 - AI-INSTRUCTIONS.md — AI 도구로 작업할 때 지켜야 할 결정과 규칙
