@@ -4,6 +4,9 @@ Google Apps Script 웹앱입니다. 교회 계정(kcpc.org) 로그인과 허용 
 
 - 라이브 주소: https://tinyurl.com/kcpc-deacons
 - 이어받기 시작점: [START-HERE.md](START-HERE.md) (이어받기 안내)
+- 후임자 시작 QR: qr-start-here.png (찍으면 인계 페이지의 시작 문서로 이동)
+
+![후임자 시작 QR](qr-start-here.png)
 
 ## 문서
 
