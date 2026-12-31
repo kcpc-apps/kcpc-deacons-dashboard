@@ -385,3 +385,151 @@ function checkTokenExpiry_(tab) {
   sendAlert_(tab, '[안수집사회 대시보드] 보고서 토큰 만료 ' + days + '일 전',
     '보고서 동기화 토큰 만료일이 ' + raw + ' 입니다 (' + days + '일 남음).\n만료되면 보고서 동기화만 멈추고, 대시보드는 마지막 보고서를 계속 보여줍니다.\n새 토큰을 만들어 스크립트 속성에 넣어 주세요.');
 }
+
+// ===== 일일 스냅샷·숫자 검사 (클라우드 관리 2단계) =====
+// 매일 아침 스프레드시트 탭 4개(CSV)와 보고서 2개를 드라이브 02_Data > Snapshots 아래
+// 날짜 폴더에 보관하고, 로컬 검사기(check-consistency.py)와 같은 6개 항목을 대조한다.
+// 결과는 '동기화' 탭에 기록하고, 어긋나면 메일로 알린다. 30일 지난 날짜 폴더는 지운다.
+// 실행: dailySnapshotCheck() 를 매일 트리거로 실행. 최초 1회 setupSnapshotCheck() 로 트리거를 만든다.
+
+var SNAPSHOT_PARENT_ID = '10_AlhIxdbBoMdEn-v0Lho0O1zvVuMGax'; // 02_Data > Snapshots
+
+function setupSnapshotCheck() {
+  ScriptApp.getProjectTriggers().forEach(function (t) {
+    if (t.getHandlerFunction() === 'dailySnapshotCheck') ScriptApp.deleteTrigger(t);
+  });
+  ScriptApp.newTrigger('dailySnapshotCheck').timeBased().atHour(8).everyDays(1).create();
+  Logger.log('dailySnapshotCheck 트리거 생성: 매일 08시 (ET)');
+}
+
+function dailySnapshotCheck() {
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(1000)) { Logger.log('dailySnapshotCheck: 다른 실행 중이라 건너뜀'); return; }
+  try {
+    var ss = SpreadsheetApp.openById(REPORT_SS_ID);
+    var tab = ensureSyncTab_(ss);
+    var day = Utilities.formatDate(new Date(), 'America/New_York', 'yyyy-MM-dd');
+    var folder = null;
+    try {
+      folder = makeSnapshot_(ss, day);
+      logSync_(tab, '스냅샷', '완료', day + ' 폴더에 6개 파일');
+    } catch (e) {
+      failSync_(tab, '스냅샷', '실패', String(e));
+    }
+    var res = runConsistency_(ss);
+    if (folder) {
+      try { upsertFile_(folder, 'check.txt', res.text, 'text/plain'); } catch (e) { Logger.log('check.txt 기록 오류: ' + e); }
+    }
+    if (res.bad === 0) logSync_(tab, '검사', 'ALL PASS', '6개 항목 통과');
+    else failSync_(tab, '검사', 'MISMATCH ' + res.bad, res.lines.filter(function (l) { return l.indexOf('MISMATCH') === 0; }).join(' / '));
+    pruneSnapshots_();
+    Logger.log('dailySnapshotCheck: ' + res.lines[res.lines.length - 1]);
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function makeSnapshot_(ss, day) {
+  var parent = DriveApp.getFolderById(SNAPSHOT_PARENT_ID);
+  var folder = findChildFolder_(parent, day) || parent.createFolder(day);
+  ['회비납부', 'Data', '행사', '회원정보'].forEach(function (name) {
+    upsertFile_(folder, name + '.csv', sheetToCsv_(ss.getSheetByName(name)), 'text/csv');
+  });
+  upsertFile_(folder, 'officer-report.html', readBlob_(ss.getSheetByName('Financial Report')), 'text/html');
+  var pub = String(ss.getSheetByName('Public Report').getRange('A1').getValue() || '');
+  if (pub.charAt(0) === '~') pub = pub.substring(1);
+  upsertFile_(folder, 'public-report.html', pub, 'text/html');
+  return folder;
+}
+
+function findChildFolder_(parent, name) {
+  var it = parent.getFoldersByName(name);
+  return it.hasNext() ? it.next() : null;
+}
+
+function upsertFile_(folder, name, content, mime) {
+  var it = folder.getFilesByName(name);
+  if (it.hasNext()) it.next().setContent(content);
+  else folder.createFile(name, content, mime);
+}
+
+function sheetToCsv_(sh) {
+  var vals = sh.getDataRange().getValues();
+  return vals.map(function (row) {
+    return row.map(function (c) {
+      var s = (c instanceof Date) ? Utilities.formatDate(c, 'America/New_York', 'yyyy-MM-dd') : String(c);
+      return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+    }).join(',');
+  }).join('\n') + '\n';
+}
+
+function pruneSnapshots_() {
+  try {
+    var parent = DriveApp.getFolderById(SNAPSHOT_PARENT_ID);
+    var cutStr = Utilities.formatDate(new Date(new Date().getTime() - 30 * 86400000), 'America/New_York', 'yyyy-MM-dd');
+    var it = parent.getFolders();
+    while (it.hasNext()) {
+      var f = it.next();
+      if (/^\d{4}-\d{2}-\d{2}$/.test(f.getName()) && f.getName() < cutStr) f.setTrashed(true);
+    }
+  } catch (e) { Logger.log('스냅샷 정리 오류: ' + e); }
+}
+
+function moneyNum_(v) {
+  var n = parseFloat(String(v == null ? '' : v).replace(/[,$\s]/g, ''));
+  return isNaN(n) ? 0 : n;
+}
+
+function fmtMoney_(n) {
+  var neg = n < 0;
+  var parts = Math.abs(n).toFixed(2).split('.');
+  parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  return (neg ? '-' : '') + parts.join('.');
+}
+
+function fmtInt_(n) {
+  var s = String(Math.abs(Math.round(n))).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  return (n < 0 ? '-' : '') + s;
+}
+
+// check-consistency.py 와 같은 6개 항목 대조.
+function runConsistency_(ss) {
+  var data = {};
+  ss.getSheetByName('Data').getDataRange().getValues().forEach(function (r) {
+    if (r[0] !== '' && r[0] != null) data[String(r[0]).trim()] = String(r[1]).trim();
+  });
+  var paidCount = parseInt(parseFloat(data['paid_count'] || '0'), 10);
+  var paidTotal = moneyNum_(data['paid_total']);
+  var bank = moneyNum_(data['bank_balance']);
+
+  var rows = ss.getSheetByName('회비납부').getDataRange().getValues();
+  var csvCount = 0, csvTotal = 0;
+  for (var i = 1; i < rows.length; i++) {
+    var amt = moneyNum_(rows[i][3]);
+    if (amt > 0) { csvCount++; csvTotal += amt; }
+  }
+
+  var pubHtml = String(ss.getSheetByName('Public Report').getRange('A1').getValue() || '');
+  if (pubHtml.charAt(0) === '~') pubHtml = pubHtml.substring(1);
+  var pubText = pubHtml.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
+  var m = pubText.match(/회비 납부 명단 \((\d+)명 · \$([\d,]+)\)/);
+  var pubCount = m ? parseInt(m[1], 10) : -1;
+  var pubTotal = m ? moneyNum_(m[2]) : -1;
+  var m2 = pubText.match(/현재 잔액 \$([\d,]+\.\d{2})/);
+  var pubBank = m2 ? moneyNum_(m2[1]) : -1;
+
+  var offHtml = readBlob_(ss.getSheetByName('Financial Report'));
+  var bankFmt = fmtMoney_(bank);
+  var checks = [
+    ['납부 인원: Data ' + paidCount + ' vs 회비납부표 ' + csvCount, paidCount === csvCount],
+    ['납부 총액: Data ' + fmtInt_(paidTotal) + ' vs 회비납부표 합계 ' + fmtInt_(csvTotal), Math.abs(paidTotal - csvTotal) < 0.01],
+    ['공개보고서 인원: ' + pubCount + ' vs Data ' + paidCount, pubCount === paidCount],
+    ['공개보고서 총액: ' + fmtInt_(pubTotal) + ' vs Data ' + fmtInt_(paidTotal), Math.abs(pubTotal - paidTotal) < 0.01],
+    ['공개보고서 잔액: ' + fmtMoney_(pubBank) + ' vs Data ' + bankFmt, Math.abs(pubBank - bank) < 0.01],
+    ['임원보고서에 현재 잔액 $' + bankFmt + ' 포함', offHtml.indexOf('$' + bankFmt) >= 0]
+  ];
+  var lines = [], bad = 0;
+  checks.forEach(function (c) { lines.push((c[1] ? 'PASS ' : 'MISMATCH ') + c[0]); if (!c[1]) bad++; });
+  lines.push('RESULT: ' + (bad === 0 ? 'ALL PASS' : bad + ' MISMATCH'));
+  return { bad: bad, lines: lines, text: lines.join('\n') + '\n' };
+}
