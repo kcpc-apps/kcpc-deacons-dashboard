@@ -2,6 +2,9 @@
 // GitHub 저장소의 .md 정본을 공유 드라이브 03_SOP의 Google 문서에 같은 문서 ID로 써 넣는다.
 // 정본: kcpc-apps/kcpc-deacons-dashboard 저장소의 .md 파일 (main 브랜치).
 // 실행: Apps Script 프로젝트 "KCPC 대시보드 문서 동기화"에서 syncDriveDocs()를 실행한다.
+// 주의: 이 프로젝트의 appsscript.json에는 oauthScopes를 명시해야 한다
+// (spreadsheets, documents, drive, script.send_mail, script.external_request).
+// drive가 없으면 스냅샷 저장(DriveApp)이 권한 오류로 실패한다 (2026-12-31 확인).
 
 var DOC_MAP = [
   ['START-HERE-ALL.md', '1TgQHTLKL1UUrsqhAdBYqmnoW15grym-oBaPLf4om7zQ'],
