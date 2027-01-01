@@ -606,16 +606,6 @@ function renderHome_(email) {
         '<a class="btn" target="_blank" rel="noopener noreferrer" href="https://drive.google.com/drive/folders/1JCEQA_Es_7yADpkVcuRlNvDEyx0LbZpn">' + t_('악보 · MR 폴더 열기', 'Open Sheet Music · MR Folder') + '</a></div>';
     }
   } catch (e3) { console.error('song card failed: ' + e3); }
-  var dawnCard = '';
-  try {
-    if (Utilities.formatDate(new Date(), TIMEZONE, 'yyyy-MM-dd') <= '2027-01-02') {
-      dawnCard = '<div class="card"><h2>' + t_('특새 (특별새벽기도회)', 'Special Dawn Prayer') + '</h2>' +
-        '<p style="margin:0 0 2px"><b>' + t_('2026년 12월 28일 (월) ~ 2027년 1월 2일 (토)', 'Monday, December 28, 2026 to Saturday, January 2, 2027') + '</b></p>' +
-        '<p class="muted" style="margin:0 0 4px">' + t_('평일 오전 5:00 · 토요일 오전 6:30', 'Weekdays 5:00 AM · Saturday 6:30 AM') + '</p>' +
-        '<p class="muted" style="margin:0 0 4px">' + t_('1월 1일 (금)은 없습니다', 'No service on Friday, January 1') + '</p>' +
-        '<p class="muted" style="margin:0 0 4px">' + t_('12월 28일 (월)에는 Promiseland 특송이 있습니다', 'Special song by Promiseland on Monday, December 28') + '</p></div>';
-    }
-  } catch (e4) { console.error('dawn card failed: ' + e4); }
   var tileReport = effOfficer_(email) ?
     '<a class="tile" target="_top" href="' + esc_(reportUrl) + '"><b>' + t_('회계 보고서', 'Financial Report') + '</b><span>' + t_('FY2023 ~ FY2026 수입·지출·이월금 (임원 전용)', 'Income, expenses and balance, FY2023 to FY2026 (Officer only)') + '</span><span class="arr">' + t_('보기 ›', 'View ›') + '</span></a>'
     : '';
@@ -672,7 +662,7 @@ function renderHome_(email) {
   var secHead = function (ko, en, first) {
     return '<p class="secH" style="margin:' + (first ? '2px' : '22px') + ' 2px 6px;font-size:17px;font-weight:800;color:#000;">' + t_(ko, en) + '</p><div style="width:34px;height:3px;background:#F26A1B;border-radius:2px;margin:0 2px 12px;"></div>';
   };
-  var evCards = dawnCard + songCard + signupCard + ticketCard;
+  var evCards = songCard + signupCard + ticketCard;
   var sec1 = evCards ? '<div id="kcpcSec1">' + secHead('준비 중인 행사', 'Events in Preparation', true) + evCards + '</div>' : '';
   var sec2 = secHead('현재 안수집사회 모습', 'Our Association Today', !sec1) +
     prayerCard + minutesCard + duesCard + tilesGrid;
